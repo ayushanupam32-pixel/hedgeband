@@ -10,6 +10,8 @@ Code in `model/`, Python 3 with NumPy only. The trained weights are in `model/ru
 | `evaluate.py` | The final test, and the export for the site |
 | `market_test.py` | The same agent on real S&P 500 prices |
 | `bands.py` | Data for the first figure of the paper |
+| `fair_start.py` | A correction to the comparison with the Whalley-Wilmott rule, see below |
+| `harder*.py` | A second agent for changing volatility and jumps, see [HARDER_MARKET.md](HARDER_MARKET.md) |
 | `check.py` | Gradients, agreement with `lib/engine.ts`, and the meaning of the reward |
 
 ## How it works
@@ -40,6 +42,19 @@ Against daily delta hedging: cost -37%, error +28%, combined -12% (95% range -12
 - When the market is rougher than in training (30% volatility), the rule beats the agent: $169 against $171. The agent still beats delta hedging ($193).
 - Everything in the table above is simulated, with one type of option.
 - On real S&P 500 prices from 1990 to 2026, the same agent scores 11% better than daily delta hedging and level with the tuned rule: $152 against $172 and $153. See [REAL_PRICES.md](REAL_PRICES.md).
+
+## A correction
+
+Found on 1 January 2027, after these results were published. In the tests above, the Whalley-Wilmott rule buys the full delta on the first day, while the agent stops at the edge of its range. That puts the rule at a small disadvantage. With `python3 model/fair_start.py` the rule stops at its edge too:
+
+| Combined score | Rule as published | Rule from its edge | Agent | Agent against the corrected rule, 95% range |
+|---|---|---|---|---|
+| 20,000 new simulated paths, 0.20% | $100.77 | $100.52 | $100.87 | +0.2% to +0.5% |
+| The same, average of all cost levels | $110.25 | $109.78 | $109.50 | -0.4% to -0.1% |
+| Real prices, 0.20% | $153.35 | $152.61 | $152.41 | -0.8% to +0.5% |
+| The same, average of all cost levels | $162.92 | $161.98 | $161.05 | -1.4% to +0.2% |
+
+So at 0.20% in simulation the rule is slightly better than the agent. Over all cost levels the agent keeps a very small lead. On real prices the two are level. The comparison with daily delta hedging does not change.
 
 ## Choices made on validation paths
 

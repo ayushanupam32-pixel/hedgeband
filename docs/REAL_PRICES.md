@@ -61,7 +61,7 @@ Added after the single run on 1 January 2027. Everything above this line is the 
 | **RL agent** | 30 | $44.13 | $108.28 | $152.41 | $224.38 | $83.46 |
 
 - **Main result: the agent's combined score is 11% lower than daily delta hedging** (95% range 8.5% to 14.1%). Cost is 35% lower. Error is 5% higher, with a range from -1.0% to +10.1%, so that change may be chance.
-- Against the tuned rule the difference is -0.6% (range -1.3% to 0.0%), too close to call.
+- Against the tuned rule the difference is -0.6% (range -1.3% to 0.0%), too close to call. The rule had a small disadvantage in this test. Corrected, it scores $152.61 and the range is -0.8% to +0.5%. See [MODEL.md](MODEL.md#a-correction).
 - Options that do not overlap (147): agent $145.71, rule $147.95, daily delta $167.15.
 - Volatility fixed at 20%: agent $191.75, rule $193.60, daily delta $215.15.
 

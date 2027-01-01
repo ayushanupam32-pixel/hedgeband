@@ -43,6 +43,7 @@ S&P 500 prices, the paper and the interactive website.
 - **PPO written from scratch in NumPy**, with gradients checked against finite differences
 - **Strong baselines**: daily delta hedging, a tuned Whalley-Wilmott rule, and the exact best policy from dynamic programming
 - **Real-price test** on 9,251 S&P 500 options from 1990 to 2026, with its rules [written down before the data was opened](docs/REAL_PRICES.md)
+- **A harder market**: a second agent for changing volatility and jumps, [tested by rules written first](docs/HARDER_MARKET.md)
 - **Interactive simulator** where you raise the cost of trading and watch both strategies react
 - **Two engines that agree**: the Python and TypeScript versions give the same cost and error on 1,200 test runs
 - **Traceable numbers**: the website and the paper read every result from the data files
@@ -104,7 +105,25 @@ error. Lower is better.
 - When trading is very cheap, the gain almost disappears: 1% at 0.05% per trade on real prices.
 - In the real-price test, share prices are real but option premiums are calculated from the VIX. They are not traded prices.
 
+- The tuned rule had a small disadvantage in this table. [Corrected](docs/MODEL.md#a-correction), it is 0.2% to 0.5% better than the agent in simulation at this cost, and level on real prices.
+
 Full tables: [the agent and its results](docs/MODEL.md) and [the real-price test](docs/REAL_PRICES.md).
+
+### In a Harder Market
+
+A second agent was trained where volatility changes and prices jump. It is one network
+that covers the whole curve of cost against risk.
+
+<p align="center">
+  <img src="images/harder-market.svg" width="90%" alt="Trading cost against hedging error for the agent, the classic rules and the best possible rule">
+</p>
+
+- **Against the textbook Whalley-Wilmott rule**, the agent has 15% less hedging error at the same cost.
+- **Against the strongest classic rule**, which is given the settings of the market, it is a tie (+0.1%, 95% range -0.2% to +0.4%).
+- **It learned to hold less than delta**, close to the exact answer, without being told why that helps in this market.
+- **It depends on the market it learned.** With steady volatility and no jumps, its error is 38% higher than the textbook rule's. On real prices there is no clear winner between the two.
+
+The plan, all five training runs and every limit: [the harder market](docs/HARDER_MARKET.md).
 
 ---
 
@@ -185,6 +204,8 @@ hedgeband/
 │   ├── evaluate.py           # Final test on simulated prices
 │   ├── market_test.py        # Test on real prices
 │   ├── check.py              # Checks on the training code
+│   ├── fair_start.py         # Correction to one baseline
+│   ├── harder*.py            # The harder market: agent, test, chart
 │   ├── bands.py              # Data for a figure in the paper
 │   └── runs/                 # Trained weights, logs and results
 │
@@ -293,7 +314,17 @@ python3 model/evaluate.py
 python3 model/market_test.py path/to/price-files
 ```
 
-The second command needs two free files from Cboe, which are not included:
+For the harder market:
+
+```bash
+python3 model/harder_check.py
+python3 model/harder_train.py --out my-runs/harder
+python3 model/harder_test.py path/to/price-files --rehearse
+```
+
+Training takes about 18 minutes. `--rehearse` uses practice paths and keeps the published result.
+
+`market_test.py` and `harder_test.py` need two free files from Cboe, which are not included:
 [SPX_History.csv](https://cdn.cboe.com/api/global/us_indices/daily_prices/SPX_History.csv) and
 [VIX_History.csv](https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv).
 Put both in one folder. Cboe's terms apply to them.
