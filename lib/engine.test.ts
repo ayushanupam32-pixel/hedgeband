@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { bandPositions, blackScholes, cdf, deltaPositions, evaluate, pricePath, rng, type OptionSpec } from "./engine.ts";
-import type { MarketTest, RunInfo, SimulationData, TradeoffData } from "./types.ts";
+import { bandPositions, bandWidth, blackScholes, cdf, deltaPositions, evaluate, pricePath, rng, type OptionSpec } from "./engine.ts";
+import type { HarderTest, MarketTest, RunInfo, SimulationData, TradeoffData } from "./types.ts";
 
 const o: OptionSpec = { spot: 100, strike: 100, volatility: 0.2, days: 63, daysPerYear: 252 };
 const near = (a: number, b: number, tol: number) => assert.ok(Math.abs(a - b) < tol, `${a} vs ${b}`);
@@ -98,4 +98,28 @@ test("the real-price results add up", () => {
     near(level[name], s.score, 1e-9);
   }
   assert.equal(m.levels[0]["Delta hedging, daily"], m.main["Delta hedging, daily"].error);
+});
+
+test("the harder market on the site matches the result file", () => {
+  const site = JSON.parse(readFileSync(new URL("../public/data/harder.json", import.meta.url), "utf8")) as HarderTest | null;
+  if (!site) return;
+  const source = JSON.parse(readFileSync(new URL("../model/runs/harder/result.json", import.meta.url), "utf8"));
+  assert.deepEqual(site.agent, source.markets.main.agent);
+  assert.equal(site.agent.length, site.kappas.length);
+  assert.equal(site.markets[0].textbook.average, source.markets.main.agentAgainst.fixed.average);
+  // The change shown is the average gap to the textbook curve at the agent's own trading cost.
+  const gaps = site.agent.flatMap(([cost, error]) => {
+    const i = site.textbook.findIndex(([c]) => c >= cost);
+    if (i < 1) return [];
+    const [[c0, e0], [c1, e1]] = [site.textbook[i - 1], site.textbook[i]];
+    return [100 * (error / (e0 + ((e1 - e0) * (cost - c0)) / (c1 - c0)) - 1)];
+  });
+  near(gaps.reduce((a, b) => a + b, 0) / gaps.length, site.markets[0].textbook.average, 0.05);
+});
+
+test("the cost-aware rule starts at the edge of its band", () => {
+  const p = pricePath(rng(5), 63, o);
+  const first = bandPositions(p, o, 0.002, 10)[0];
+  const { delta, gamma } = blackScholes(p[0], 63 / 252, o);
+  near(first, delta - bandWidth(p[0], gamma, 0.002, 10), 1e-4);
 });

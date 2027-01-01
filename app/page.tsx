@@ -1,5 +1,5 @@
 import { Nav } from "@/components/Nav";
-import { Closing, Footer, Method, Proof, Uses } from "@/components/sections/Evidence";
+import { Closing, Footer, Harder, Method, Proof, Uses } from "@/components/sections/Evidence";
 import { Approach, Hero, Problem, SimulatorSection, Tradeoff } from "@/components/sections/Story";
 import { Wordmark } from "@/components/ui/bits";
 
@@ -15,6 +15,7 @@ export default function Page() {
         <Approach />
         <SimulatorSection />
         <Proof />
+        <Harder />
         <Method />
         <Uses />
         <Closing />

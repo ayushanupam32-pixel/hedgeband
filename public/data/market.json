@@ -23,12 +23,12 @@
    "worst": 2.3201
   },
   "Whalley-Wilmott rule, tuned": {
-   "cost": 0.4545,
-   "error": 1.079,
-   "score": 1.5335,
-   "trades": 32.3982,
-   "averageError": 0.8182,
-   "worst": 2.3298
+   "cost": 0.4498,
+   "error": 1.0762,
+   "score": 1.5261,
+   "trades": 32.9426,
+   "averageError": 0.8149,
+   "worst": 2.3223
   },
   "RL agent": {
    "cost": 0.4413,
@@ -56,16 +56,16 @@
   },
   "Whalley-Wilmott rule, tuned": {
    "cost": [
-    -4.3,
-    -1.6
+    -3.3,
+    -0.5
    ],
    "error": [
-    -0.8,
-    1.4
+    -0.6,
+    1.7
    ],
    "score": [
-    -1.3,
-    0
+    -0.8,
+    0.5
    ]
   }
  },
@@ -81,70 +81,70 @@
    "cost": 0.0005,
    "Delta hedging, daily": 1.206,
    "Delta hedging, every 2 days": 1.2188,
-   "Whalley-Wilmott rule, tuned": 1.1869,
+   "Whalley-Wilmott rule, tuned": 1.1845,
    "RL agent": 1.1934
   },
   {
    "cost": 0.001,
    "Delta hedging, daily": 1.3762,
    "Delta hedging, every 2 days": 1.3603,
-   "Whalley-Wilmott rule, tuned": 1.3081,
+   "Whalley-Wilmott rule, tuned": 1.3041,
    "RL agent": 1.3094
   },
   {
    "cost": 0.0015,
    "Delta hedging, daily": 1.5465,
    "Delta hedging, every 2 days": 1.5018,
-   "Whalley-Wilmott rule, tuned": 1.4225,
+   "Whalley-Wilmott rule, tuned": 1.4168,
    "RL agent": 1.4163
   },
   {
    "cost": 0.002,
    "Delta hedging, daily": 1.7167,
    "Delta hedging, every 2 days": 1.6433,
-   "Whalley-Wilmott rule, tuned": 1.5335,
+   "Whalley-Wilmott rule, tuned": 1.5261,
    "RL agent": 1.5241
   },
   {
    "cost": 0.0025,
    "Delta hedging, daily": 1.8869,
    "Delta hedging, every 2 days": 1.7848,
-   "Whalley-Wilmott rule, tuned": 1.6422,
+   "Whalley-Wilmott rule, tuned": 1.633,
    "RL agent": 1.6274
   },
   {
    "cost": 0.003,
    "Delta hedging, daily": 2.0571,
    "Delta hedging, every 2 days": 1.9263,
-   "Whalley-Wilmott rule, tuned": 1.7493,
+   "Whalley-Wilmott rule, tuned": 1.7382,
    "RL agent": 1.7281
   },
   {
    "cost": 0.0035,
    "Delta hedging, daily": 2.2273,
    "Delta hedging, every 2 days": 2.0678,
-   "Whalley-Wilmott rule, tuned": 1.8549,
+   "Whalley-Wilmott rule, tuned": 1.8421,
    "RL agent": 1.8269
   },
   {
    "cost": 0.004,
    "Delta hedging, daily": 2.3975,
    "Delta hedging, every 2 days": 2.2093,
-   "Whalley-Wilmott rule, tuned": 1.9594,
+   "Whalley-Wilmott rule, tuned": 1.9446,
    "RL agent": 1.9235
   },
   {
    "cost": 0.0045,
    "Delta hedging, daily": 2.5677,
    "Delta hedging, every 2 days": 2.3508,
-   "Whalley-Wilmott rule, tuned": 2.0628,
+   "Whalley-Wilmott rule, tuned": 2.0461,
    "RL agent": 2.0184
   },
   {
    "cost": 0.005,
    "Delta hedging, daily": 2.7379,
    "Delta hedging, every 2 days": 2.4923,
-   "Whalley-Wilmott rule, tuned": 2.1652,
+   "Whalley-Wilmott rule, tuned": 2.1466,
    "RL agent": 2.112
   }
  ],
@@ -167,12 +167,12 @@
    "worst": 2.3778
   },
   "Whalley-Wilmott rule, tuned": {
-   "cost": 0.4521,
-   "error": 1.0274,
-   "score": 1.4795,
-   "trades": 32.1837,
-   "averageError": 0.7536,
-   "worst": 2.4815
+   "cost": 0.4479,
+   "error": 1.0281,
+   "score": 1.476,
+   "trades": 32.7755,
+   "averageError": 0.7463,
+   "worst": 2.4789
   },
   "RL agent": {
    "cost": 0.44,
@@ -201,12 +201,12 @@
    "worst": 3.6821
   },
   "Whalley-Wilmott rule, tuned": {
-   "cost": 0.4498,
-   "error": 1.4862,
-   "score": 1.936,
-   "trades": 31.905,
-   "averageError": 0.9138,
-   "worst": 3.9628
+   "cost": 0.4454,
+   "error": 1.4851,
+   "score": 1.9305,
+   "trades": 32.5394,
+   "averageError": 0.9105,
+   "worst": 3.946
   },
   "RL agent": {
    "cost": 0.432,
@@ -239,12 +239,12 @@
     "worst": 1.2359
    },
    "Whalley-Wilmott rule, tuned": {
-    "cost": 0.4552,
-    "error": 0.8274,
-    "score": 1.2826,
-    "trades": 29.6284,
-    "averageError": 0.9359,
-    "worst": 1.2254
+    "cost": 0.4506,
+    "error": 0.8294,
+    "score": 1.28,
+    "trades": 30.2314,
+    "averageError": 0.9308,
+    "worst": 1.2096
    },
    "RL agent": {
     "cost": 0.4454,
@@ -276,12 +276,12 @@
     "worst": 2.6246
    },
    "Whalley-Wilmott rule, tuned": {
-    "cost": 0.4312,
-    "error": 1.2656,
-    "score": 1.6968,
-    "trades": 32.9515,
-    "averageError": 0.9392,
-    "worst": 2.6249
+    "cost": 0.4262,
+    "error": 1.2589,
+    "score": 1.6851,
+    "trades": 33.2847,
+    "averageError": 0.9386,
+    "worst": 2.6027
    },
    "RL agent": {
     "cost": 0.4105,
@@ -313,12 +313,12 @@
     "worst": 2.6986
    },
    "Whalley-Wilmott rule, tuned": {
-    "cost": 0.4669,
-    "error": 1.0974,
-    "score": 1.5643,
-    "trades": 33.0274,
-    "averageError": 0.5855,
-    "worst": 2.7927
+    "cost": 0.4621,
+    "error": 1.0958,
+    "score": 1.5579,
+    "trades": 33.7309,
+    "averageError": 0.5815,
+    "worst": 2.8067
    },
    "RL agent": {
     "cost": 0.4616,
@@ -350,12 +350,12 @@
     "worst": 2.1504
    },
    "Whalley-Wilmott rule, tuned": {
-    "cost": 0.47,
-    "error": 1.0232,
-    "score": 1.4932,
-    "trades": 34.7665,
-    "averageError": 0.809,
-    "worst": 2.2225
+    "cost": 0.4655,
+    "error": 1.0194,
+    "score": 1.485,
+    "trades": 35.3007,
+    "averageError": 0.8055,
+    "worst": 2.219
    },
    "RL agent": {
     "cost": 0.4506,

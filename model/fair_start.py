@@ -4,9 +4,9 @@ A correction to the comparison with the Whalley-Wilmott rule.
     python3 model/fair_start.py                              new simulated paths
     python3 model/fair_start.py <folder with the Cboe files>  real prices
 
-In the published tests the rule buys the full delta on the first day, while the
-agent stops at the edge of its range. This script lets the rule stop at its edge
-too. The result is in docs/MODEL.md.
+In the first version of the tests the rule bought the full delta on the first
+day, while the agent stopped at the edge of its range. The rule now stops at its
+edge too. This script shows the difference. The result is in docs/MODEL.md.
 """
 import sys
 
@@ -25,15 +25,15 @@ def main(folder=None):
         strength, block = 10, 252
     else:
         tune = price_paths(stream(VALIDATION), 4000)
-        average = lambda a: np.mean([score(*outcome(tune, holdings(tune, whalley_wilmott_band(a, from_edge=True), c), c)[:2]) for c in COSTS])
+        average = lambda a: np.mean([score(*outcome(tune, holdings(tune, whalley_wilmott_band(a), c), c)[:2]) for c in COSTS])
         strength = min([1, 2, 3, 5, 8, 10, 15, 20, 30, 50], key=average)
         prices, vol, block = price_paths(stream(TEST, 100), 20_000), VOL, 1
-    bands = {"rule as published": whalley_wilmott_band(10, vol), "rule from its edge": whalley_wilmott_band(strength, vol, True),
+    bands = {"rule as first published": whalley_wilmott_band(10, vol, full_start=True), "rule from its edge": whalley_wilmott_band(strength, vol),
              "agent": agent_band(load(RUNS / "seed1.npz")[0], vol)}
     runs = {k: [outcome(prices, holdings(prices, b, c), c, vol)[:2] for c in COSTS] for k, b in bands.items()}
     print(f"{prices.shape[1]:,} options, strength {strength}. Combined score in dollars per option")
     for k, r in runs.items():
-        print(f"  {k:20s} at 0.20% {100 * score(*r[4]):.2f}   average of all cost levels {100 * np.mean([score(*x) for x in r]):.2f}")
+        print(f"  {k:24s} at 0.20% {100 * score(*r[4]):.2f}   average of all cost levels {100 * np.mean([score(*x) for x in r]):.2f}")
     n, rng, seen = prices.shape[1], np.random.default_rng(0), []
     for _ in range(300):
         i = ((rng.integers(0, n, -(-n // block))[:, None] + np.arange(block)) % n).ravel()[:n]

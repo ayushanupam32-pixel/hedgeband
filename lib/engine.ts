@@ -89,12 +89,8 @@ export function bandPositions(prices: number[], o: OptionSpec, cost: number, ris
   const out: number[] = [];
   for (let i = 0; i < steps; i++) {
     const { delta, gamma } = blackScholes(prices[i], tauAt(i, steps, o), o);
-    if (i === 0) {
-      out.push(round(delta, 4));
-      continue;
-    }
     const b = bandWidth(prices[i], gamma, cost, riskAversion);
-    const held = out[i - 1];
+    const held = i === 0 ? 0 : out[i - 1];
     out.push(held < delta - b ? round(delta - b, 4) : held > delta + b ? round(delta + b, 4) : held);
   }
   return out;

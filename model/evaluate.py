@@ -79,7 +79,8 @@ def main():
     }
     results = {name: table(prices, band) for name, band in strategies.items()}
     agent_held = np.stack([holdings(prices, agent_band(net), c) for c in COSTS])
-    ranges = interval(prices, agent_held[EXAMPLE], holdings(prices, delta_band(), COSTS[EXAMPLE]), COSTS[EXAMPLE])
+    against = lambda band: interval(prices, agent_held[EXAMPLE], holdings(prices, band, COSTS[EXAMPLE]), COSTS[EXAMPLE])
+    ranges, rule_ranges = against(delta_band()), against(whalley_wilmott_band(strength))
     seeds = [{"seed": int(m["seed"]), "score": round(summary(prices, holdings(prices, agent_band(n), COSTS[EXAMPLE]), COSTS[EXAMPLE])["score"], 4),
               "averageScore": round(average_score(prices, agent_band(n)), 4)} for n, m in runs]
 
@@ -120,6 +121,7 @@ def main():
         "ruleStrength": strength,
         "exampleCost": c,
         "ranges": ranges,
+        "ruleRanges": rule_ranges,
         "comparison": [{"name": k, **{m: round(float(v), 4) for m, v in r[EXAMPLE].items()},
                         "averageScore": round(float(np.mean([x["score"] for x in r])), 4)} for k, r in results.items()],
         "seeds": seeds,
@@ -136,7 +138,7 @@ def main():
     print("combined score by cost level\n" + " " * 30 + "".join(f"{x:7.2%}" for x in COSTS))
     for k, r in results.items():
         print(f"{k:30s}" + "".join(f"{x['score']:7.3f}" for x in r))
-    print(json.dumps({k: run[k] for k in ("comparison", "ranges", "seeds", "markets")}, indent=1))
+    print(json.dumps({k: run[k] for k in ("comparison", "ranges", "ruleRanges", "seeds", "markets")}, indent=1))
 
 
 if __name__ == "__main__":

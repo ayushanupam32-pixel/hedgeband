@@ -1,14 +1,16 @@
 import { CaretDown } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
+import { HarderChart } from "@/components/charts/HarderChart";
 import { ResultChart } from "@/components/charts/ResultChart";
 import { TradesByCost } from "@/components/charts/TradesByCost";
 import { LinkButton, Pending, Tex, Wordmark } from "@/components/ui/bits";
 import { CountUp } from "@/components/ui/CountUp";
 import { Reveal } from "@/components/ui/Reveal";
-import { exampleLevel, market, run, simulation } from "@/lib/data";
+import { exampleLevel, harder, market, run, simulation } from "@/lib/data";
 import { dollars, percent } from "@/lib/format";
 import { charts, conditions, figures, real } from "@/lib/results";
 import { site } from "@/lib/site";
+import type { Against } from "@/lib/types";
 
 const { option, policy, costLevels, averages, averagePaths, contractSize } = simulation;
 const exampleCost = percent(costLevels[exampleLevel]);
@@ -136,6 +138,72 @@ function RealPrices({ options, first, last, score, cost, error, low, rule, chart
   );
 }
 
+/** A tie such as 15.25 rounds toward zero, so a gain is never rounded up. */
+const change = (x: number, dp = 1) => `${x > 0 ? "+" : ""}${(x - Math.sign(x) * 1e-9).toFixed(dp)}%`;
+const between = ({ range: [a, b] }: Against) => `${change(a)} to ${change(b)}`;
+const calm = harder?.markets.find((m) => m.name.startsWith("Steady"));
+const history = harder?.markets.find((m) => m.name.startsWith("Real"));
+
+/** A second agent, for a market with changing volatility and jumps. */
+export function Harder() {
+  if (!harder || !calm || !history) return null;
+  const { textbook, informed } = harder.markets[0];
+  const tie = informed.range[0] < 0 && informed.range[1] > 0;
+  const undecided = history.textbook.range[0] < 0 && history.textbook.range[1] > 0;
+  return (
+    <section id="harder-market" className="section-y border-t border-line">
+      <div className="wrap">
+        <h2 className="headline">A rougher market leaves more to learn.</h2>
+        <p className="lede mt-6">
+          We trained a second agent for a market where prices sometimes jump and calm spells turn rough. The best hedge there
+          is not delta. The agent worked that out for itself.
+        </p>
+        <Reveal className="panel mt-12">
+          <div className="p-5 md:p-8">
+            <HarderChart
+              title="Trading cost against hedging error"
+              unit={`US dollars per option at ${percent(harder.cost)} per trade, ${harder.paths.toLocaleString("en-US")} unseen simulated paths. Lower is better. The axes do not start at zero.`}
+              agent={harder.agent}
+              textbook={harder.textbook}
+              informed={harder.informed}
+              best={harder.best}
+              delta={harder.delta}
+            />
+          </div>
+          <div className="grid gap-x-12 gap-y-10 border-t border-line p-5 md:grid-cols-2 md:p-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,3fr)_minmax(0,4fr)]">
+            <div>
+              <h3 className="font-medium text-ink">Against the textbook rule</h3>
+              <p className="num mt-2 text-4xl font-semibold text-ink md:text-5xl"><CountUp value={Math.round(textbook.average)} suffix="%" /></p>
+              <p className="figure-note mt-3 max-w-[38ch]">
+                Hedging error at the same trading cost. The 95% range is {between(textbook)}. That closes {Math.floor(harder.gapClosed)}% of
+                the gap to the best possible rule.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-medium text-ink">Against the informed rule</h3>
+              <p className="num mt-2 text-4xl font-semibold text-ink md:text-5xl">
+                <CountUp value={informed.average} decimals={1} prefix={informed.average > 0 ? "+" : ""} suffix="%" />
+              </p>
+              <p className="figure-note mt-3 max-w-[38ch]">
+                {tie && "A tie. "}This formula is told how the market works. The 95% range is {between(informed)}. Our other{" "}
+                {harder.otherRuns.length} training runs were {Math.min(...harder.otherRuns).toFixed(1)}% to {Math.max(...harder.otherRuns).toFixed(1)}% behind it.
+              </p>
+            </div>
+            <div className="border-t border-line-strong pt-8 md:col-span-2 lg:col-span-1 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
+              <h3 className="font-semibold text-ink">It only knows the market it learned</h3>
+              <p className="mt-2 max-w-[60ch] text-[0.9375rem] leading-6">
+                When prices stay calm, its error is {Math.floor(calm.textbook.average)}% higher than the textbook rule’s. On real
+                S&amp;P 500 prices {undecided ? "there is no clear winner" : "the difference is clear"}: {change(history.textbook.average)},
+                with a range of {between(history.textbook)}.
+              </p>
+            </div>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 function Panel({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
   return (
     <details className="group border-b border-line-strong">
@@ -187,8 +255,12 @@ const usd = (x: number, dp = 0) => dollars(x * contractSize, dp);
 /** Improvement on daily delta hedging, averaged over every cost level. */
 const gain = (name: string) => {
   const average = (n: string) => run?.comparison.find((x) => x.name === n)?.averageScore ?? 0;
-  return usd(average("Delta hedging, daily") - average(name));
+  return usd(average("Delta hedging, daily") - average(name), 2);
 };
+const score = (name: string) => run?.comparison.find((x) => x.name === name)?.score ?? NaN;
+const behindRule = 100 * (score("RL agent") / score("Whalley-Wilmott rule, tuned") - 1);
+const ruleRange = run?.ruleRanges?.score;
+const list = new Intl.ListFormat("en-US");
 const unfamiliar = run?.markets.slice(1) ?? [];
 
 function MarketPanel({ m }: { m: NonNullable<typeof market> }) {
@@ -233,9 +305,67 @@ function MarketPanel({ m }: { m: NonNullable<typeof market> }) {
   );
 }
 
+function HarderPanel({ h }: { h: NonNullable<typeof harder> }) {
+  const { settings: s } = h;
+  const average = (a: Against) => change(a.average);
+  return (
+    <Panel title="Test in a harder market" summary="A second agent, its market, and every comparison">
+      <p>
+        The rules of this test were written down before the agent was trained, and the test was run once. This is a separate agent.
+        The results of the first one do not change.
+      </p>
+      <h4>The market</h4>
+      <p>Variance <Tex>v_t</Tex> follows the model of Heston, and prices can jump, as in the model of Bates. Prices still have no drift:</p>
+      <Tex block>{String.raw`\frac{dS_t}{S_t} = -\lambda_J\, \bar{\jmath}\, dt + \sqrt{v_t}\, dW_t + dJ_t`}</Tex>
+      <Tex block>{String.raw`dv_t = ` + `${s.pull}\\,(${s.level} - v_t)\\,dt + ${s.volvol}` + String.raw`\sqrt{v_t}\, dB_t`}</Tex>
+      <p>
+        The two random terms have a correlation of {s.link}, so volatility tends to rise when prices fall. Jumps
+        arrive {s.jumps} times a year on average, with a mean of {(s.jump_mean * 100).toFixed(0)}% and a standard deviation
+        of {(s.jump_sd * 100).toFixed(0)}% in log price. Option premiums are fair values in this model.
+      </p>
+      <h4>The agent and its opponents</h4>
+      <p>
+        The weight on risk, <Tex>{String.raw`\kappa`}</Tex>, is an input to the network, so one agent covers the whole curve. The
+        chart shows it at {h.kappas.length} values from {h.kappas[0]} to {h.kappas[h.kappas.length - 1]}. It sees the current
+        volatility, and delta and gamma from a forecast that knows the average volatility and how fast it returns there. It is not
+        told how prices and volatility move together, or how jumps behave.
+      </p>
+      <ul className="list-disc space-y-2 pl-5 marker:text-muted">
+        <li>The textbook rule is the Whalley-Wilmott band with volatility fixed at 20%.</li>
+        <li>The second rule is the same band with volatility updated every day.</li>
+        <li>
+          The informed rule puts the band around the minimum variance hedge, the holding with the smallest one-day error. That
+          needs the settings of the market, and it is given them. Hull and White describe this kind of hedge.
+        </li>
+      </ul>
+      <Compare
+        caption="Change in the agent’s hedging error at the same trading cost. Negative is better for the agent."
+        head={["Market", "Textbook rule", "Updated daily", "Informed rule"]}
+        rows={h.markets.map((m) => [m.name, average(m.textbook), average(m.current), average(m.informed)])}
+      />
+      <p>
+        The informed rule is already close to the best possible rule, so no method could have beaten it clearly. The agent’s
+        error is {h.againstBest.toFixed(1)}% above the best possible.
+        {history && ` On real prices, only ${history.compared} of the ${h.kappas.length} points could be compared with the textbook rule, because elsewhere the agent trades less than the rule ever does.`}
+      </p>
+      <p>
+        In the simulation, the current volatility is known exactly. In a real market it has to be estimated. The test on real
+        prices uses the VIX of each day.
+      </p>
+    </Panel>
+  );
+}
+
 const references = [
   { text: "Black, F. and Scholes, M. (1973). The Pricing of Options and Corporate Liabilities. Journal of Political Economy, 81(3), 637-654.", doi: "10.1086/260062" },
   { text: "Whalley, A. E. and Wilmott, P. (1997). An Asymptotic Analysis of an Optimal Hedging Model for Option Pricing with Transaction Costs. Mathematical Finance, 7(3), 307-324.", doi: "10.1111/1467-9965.00034" },
+  ...(harder
+    ? [
+        { text: "Heston, S. L. (1993). A Closed-Form Solution for Options with Stochastic Volatility with Applications to Bond and Currency Options. The Review of Financial Studies, 6(2), 327-343.", doi: "10.1093/rfs/6.2.327" },
+        { text: "Bates, D. S. (1996). Jumps and Stochastic Volatility: Exchange Rate Processes Implicit in Deutsche Mark Options. The Review of Financial Studies, 9(1), 69-107.", doi: "10.1093/rfs/9.1.69" },
+        { text: "Hull, J. and White, A. (2017). Optimal Delta Hedging for Options. Journal of Banking & Finance, 82, 180-190.", doi: "10.1016/j.jbankfin.2017.05.006" },
+      ]
+    : []),
   { text: "Kolm, P. N. and Ritter, G. (2019). Dynamic Replication and Hedging: A Reinforcement Learning Approach. The Journal of Financial Data Science, 1(1), 159-171.", doi: "10.3905/jfds.2019.1.1.159" },
   { text: "Buehler, H., Gonon, L., Teichmann, J. and Wood, B. (2019). Deep Hedging. Quantitative Finance, 19(8), 1271-1291.", doi: "10.1080/14697688.2019.1571683" },
   { text: "Cao, J., Chen, J., Hull, J. and Poulos, Z. (2020). Deep Hedging of Derivatives Using Reinforcement Learning. SSRN working paper.", doi: "10.2139/ssrn.3514586" },
@@ -363,16 +493,26 @@ export function Method() {
                 <p>
                   The tuned rule is a strong opponent. Averaged over every cost level, the agent improves on daily delta hedging
                   by {gain("RL agent")} per option, and the rule by {gain("Whalley-Wilmott rule, tuned")}.
+                  {ruleRange && ` At ${exampleCost} the agent’s combined score is ${Math.abs(behindRule).toFixed(1)}% ${behindRule > 0 ? "higher" : "lower"} than the rule’s. The 95% range is ${change(ruleRange[0])} to ${change(ruleRange[1])}${ruleRange[0] < 0 && ruleRange[1] > 0 ? ", too close to call" : ""}.`}
+                </p>
+                <p>
+                  Corrected on 1 January 2027. The first version of this page had the rule buy all of delta on the first day, while
+                  the agent could stop at the edge of its range. That put the rule at a small disadvantage. Both now start the same way.
                 </p>
               </>
             )}
           </Panel>
 
           {market && <MarketPanel m={market} />}
+          {harder && <HarderPanel h={harder} />}
 
           <Panel title="Limitations" summary="What these tests leave out">
             <ul className="list-disc space-y-2 pl-5 marker:text-muted">
-              <li>Simulated prices have constant volatility and no jumps or gaps. Real markets have all three.</li>
+              <li>
+                {harder
+                  ? "The first agent’s simulated prices have constant volatility and no jumps. The second agent’s have both, but with settings we chose. Real markets change in ways that neither covers."
+                  : "Simulated prices have constant volatility and no jumps. Real markets do not."}
+              </li>
               <li>Cost is a fixed share of trade value. Spreads that widen and large trades that move the price are not modelled.</li>
               <li>The charts hedge one option. In a portfolio, positions partly offset each other, which changes how much hedging is needed.</li>
               <li>The best trade-off depends on how much risk you accept. A different weighting can change which strategy comes out ahead.</li>
@@ -396,7 +536,8 @@ export function Method() {
                 {unfamiliar.every((m) => m.agent < m.classic) && (
                   <p>
                     The agent stays ahead of daily delta hedging in all of them.
-                    {unfamiliar.filter((m) => m.agent > m.rule).map((m) => ` It falls behind the tuned rule with ${m.market.split(": ").pop()!.toLowerCase()}.`)}
+                    {unfamiliar.some((m) => m.agent > m.rule) &&
+                      ` It falls behind the tuned rule with ${list.format(unfamiliar.filter((m) => m.agent > m.rule).map((m) => m.market.split(": ").pop()!.toLowerCase()))}.`}
                   </p>
                 )}
               </>

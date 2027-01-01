@@ -41,6 +41,10 @@ The importer checks the shape of the file and names the first problem it finds.
 
 `model/market_test.py` writes `model/runs/market.json`. `npm run data` copies it to `public/data/market.json` only when it publishes the agent in `model/`, because the test belongs to that agent. With any other export the real-price part disappears from the page.
 
+### The harder market
+
+`model/harder_test.py` writes `model/runs/harder/result.json`. `npm run data` copies the parts the site and the paper need to `public/data/harder.json`, under the same condition. With any other export the "harder market" section disappears.
+
 ## What changes on the page
 
 - The figures and charts in section 6 are recalculated from the holdings in the file.

@@ -92,7 +92,7 @@ error. Lower is better.
 |---|---|---|
 | Delta hedging, daily | $114.73 | $171.67 |
 | Delta hedging, every 2 days | $116.73 | $164.33 |
-| Whalley-Wilmott rule, tuned | $100.87 | $153.35 |
+| Whalley-Wilmott rule, tuned | $100.46 | $152.61 |
 | **RL agent** | **$100.64** | **$152.41** |
 | Best possible policy | $99.80 | not known |
 
@@ -101,11 +101,10 @@ error. Lower is better.
 
 **Know the limits**
 
-- A tuned formula does about as well. Most of the gain comes from waiting, not from machine learning.
+- A tuned formula does as well, and in simulation it is slightly ahead at this cost. Most of the gain comes from waiting, not from machine learning.
 - When trading is very cheap, the gain almost disappears: 1% at 0.05% per trade on real prices.
 - In the real-price test, share prices are real but option premiums are calculated from the VIX. They are not traded prices.
-
-- The tuned rule had a small disadvantage in this table. [Corrected](docs/MODEL.md#a-correction), it is 0.2% to 0.5% better than the agent in simulation at this cost, and level on real prices.
+- The first version of this table had the tuned rule at a small disadvantage. It has been [corrected](docs/MODEL.md#a-correction).
 
 Full tables: [the agent and its results](docs/MODEL.md) and [the real-price test](docs/REAL_PRICES.md).
 

@@ -11,17 +11,19 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import katex from "katex";
 import { site } from "../lib/site.ts";
-import type { MarketStats, MarketTest, RunInfo, SimulationData } from "../lib/types.ts";
+import type { Against, CostError, HarderTest, MarketStats, MarketTest, RunInfo, SimulationData } from "../lib/types.ts";
 
 const at = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 const json = <T,>(p: string) => JSON.parse(readFileSync(at(p), "utf8")) as T;
 const sim = json<SimulationData>("public/data/simulation.json");
 const run = json<RunInfo>("public/data/run.json");
 const real = json<MarketTest>("public/data/market.json");
+const hard = json<HarderTest>("public/data/harder.json");
 interface Edges { low: number[]; high: number[] }
 const bands = json<{ day: number; days: number; cost: number; price: number[]; agent: Edges; rule: Edges; best: Edges }>("paper/bands.json");
 const config = json<{ config: Record<string, number> }>("model/runs/seed1.json").config;
-if (!run || !real) throw new Error("The paper needs the trained agent and the real-price test. See docs/DATA.md.");
+const hardConfig = json<{ config: Record<string, number> }>("model/runs/harder/seed0.json").config;
+if (!run || !real || !hard || !run.ruleRanges) throw new Error("The paper needs the trained agents and their tests. See docs/DATA.md.");
 
 const DELTA = "Delta hedging, daily", SLOW = "Delta hedging, every 2 days", RULE = "Whalley-Wilmott rule, tuned", AGENT = "RL agent", BEST = "Best possible policy";
 const m = (tex: string) => katex.renderToString(tex, { throwOnError: true, strict: "error" });
@@ -41,9 +43,11 @@ const parameters = (sizes: number[]) => sizes.slice(1).reduce((n, b, i) => n + (
 
 // ---------------------------------------------------------------- figures
 const BLUE = "#2563eb", SLATE = "#64748b", INK = "#0f172a", LINE = "#e2e8f0";
-interface Line { label: string; values: number[]; color: string; width: number; dash?: string; labelDy?: number }
+/** A line uses the shared xs of its plot unless it brings its own. */
+interface Line { label: string; values: number[]; xs?: number[]; color: string; width: number; dash?: string; labelDy?: number }
+interface Dot { at: CostError; color: string; label?: string; anchor?: "start" | "end"; dy?: number }
 
-function plot(o: { title: string; xs: number[]; lines: Line[]; x: (v: number) => string; y: (v: number) => string; xTicks: number[]; yTicks: number[]; xLabel: string; w: number; h: number; right: number; zero?: boolean }) {
+function plot(o: { title: string; xs: number[]; lines: Line[]; x: (v: number) => string; y: (v: number) => string; xTicks: number[]; yTicks: number[]; xLabel: string; w: number; h: number; right: number; zero?: boolean; dots?: Dot[] }) {
   const L = 34, R = o.right, T = 20, B = 32;
   const [x0, x1] = [o.xs[0], o.xs[o.xs.length - 1]], [y0, y1] = [o.yTicks[0], o.yTicks[o.yTicks.length - 1]];
   const X = (v: number) => L + ((v - x0) / (x1 - x0)) * (o.w - L - R), Y = (v: number) => o.h - B - ((v - y0) / (y1 - y0)) * (o.h - T - B);
@@ -53,8 +57,9 @@ function plot(o: { title: string; xs: number[]; lines: Line[]; x: (v: number) =>
     ${o.yTicks.map((t) => `<path d="M${L} ${Y(t)}H${o.w - R}" stroke="${o.zero && t === 0 ? "#94a3b8" : LINE}"/>${text(L - 5, Y(t) + 2.6, minus(o.y(t)), 'text-anchor="end"')}`).join("")}
     ${o.xTicks.map((t) => text(X(t), o.h - B + 12, o.x(t), 'text-anchor="middle"')).join("")}
     ${text((L + o.w - R) / 2, o.h - 6, o.xLabel, 'text-anchor="middle"')}
-    ${o.lines.map((l) => `<path d="${l.values.map((v, i) => `${i ? "L" : "M"}${X(o.xs[i]).toFixed(2)} ${Y(v).toFixed(2)}`).join("")}" fill="none" stroke="${l.color}" stroke-width="${l.width}" stroke-linejoin="round" ${l.dash ? `stroke-dasharray="${l.dash}"` : ""}/>
+    ${o.lines.map((l) => `<path d="${l.values.map((v, i) => `${i ? "L" : "M"}${X((l.xs ?? o.xs)[i]).toFixed(2)} ${Y(v).toFixed(2)}`).join("")}" fill="none" stroke="${l.color}" stroke-width="${l.width}" stroke-linejoin="round" ${l.dash ? `stroke-dasharray="${l.dash}"` : ""}/>
       ${l.label ? `${text(o.w - R + 5, Y(l.values[l.values.length - 1]) + 2.6 + (l.labelDy ?? 0), l.label, `class="l"`)}` : ""}`).join("")}
+    ${(o.dots ?? []).map((d) => `<circle cx="${X(d.at[0]).toFixed(1)}" cy="${Y(d.at[1]).toFixed(1)}" r="2.6" fill="${d.color}" stroke="#fff" stroke-width=".8"/>${d.label ? text(X(d.at[0]) + (d.anchor === "end" ? 3 : 6), Y(d.at[1]) + (d.dy ?? 2.6), d.label, `text-anchor="${d.anchor ?? "start"}" stroke="#fff" stroke-width="2.5" paint-order="stroke"`) : ""}`).join("")}
   </svg>`;
 }
 
@@ -84,6 +89,24 @@ const figure2 = byLevel("Simulated prices", [
   { label: "", values: dollarsOf(real.levels.map((l) => l[AGENT])), color: BLUE, width: 2 },
 ], real.levels.map((l) => l.cost), 300);
 
+const xRange = [30, 65], yTop = 175;
+const curve = (c: CostError[], color: string, width: number, dash?: string): Line => {
+  const p = c.filter(([a, b]) => a >= xRange[0] && a <= xRange[1] && b <= yTop).sort((a, b) => a[0] - b[0]);
+  return { label: "", xs: p.map((q) => q[0]), values: p.map((q) => q[1]), color, width, dash };
+};
+const figure3 = plot({
+  title: "Hedging error at each level of trading cost", xs: xRange, w: 470, h: 232, right: 12,
+  lines: [curve(hard.textbook, SLATE, 1.5), curve(hard.informed, SLATE, 1.5, "5 3"), curve(hard.best, INK, 1, "1.5 2.5"), curve(hard.agent, BLUE, 2)],
+  dots: [
+    ...hard.agent.map((at) => ({ at, color: BLUE })),
+    ...hard.delta.map(({ everyDays: n, at }): Dot => ({ at, color: INK, label: n === 1 ? "Delta, every day" : `Delta, every ${n} days`, ...(n === 1 && { anchor: "end", dy: 12 }) })),
+  ],
+  x: (v) => `$${v}`, y: (v) => `$${v}`, xTicks: [30, 35, 40, 45, 50, 55, 60, 65], yTicks: [115, 125, 135, 145, 155, 165, 175], xLabel: "Trading cost per option",
+});
+for (const [a, b] of [...hard.agent, ...hard.best, ...hard.delta.map((d) => d.at)]) {
+  if (a < xRange[0] || a > xRange[1] || b < 115 || b > yTop) throw new Error(`Figure 3 cuts off the point ${a}, ${b}. Widen its axes.`);
+}
+
 // ----------------------------------------------------------------- tables
 const table = (n: number, caption: string, head: string[], rows: string[][], strong?: string) => `
   <table><caption><b>Table ${n}.</b> ${caption}</caption>
@@ -93,9 +116,12 @@ const stats = (x: Pick<MarketStats, "trades" | "cost" | "error" | "score">) => [
 
 const refs = {
   black: "Black, F. and Scholes, M. (1973). The pricing of options and corporate liabilities. <i>Journal of Political Economy</i>, 81(3), 637-654. doi:10.1086/260062",
+  bates: "Bates, D. S. (1996). Jumps and stochastic volatility: Exchange rate processes implicit in Deutsche Mark options. <i>The Review of Financial Studies</i>, 9(1), 69-107. doi:10.1093/rfs/9.1.69",
   buehler: "Buehler, H., Gonon, L., Teichmann, J. and Wood, B. (2019). Deep hedging. <i>Quantitative Finance</i>, 19(8), 1271-1291. doi:10.1080/14697688.2019.1571683",
   cao: "Cao, J., Chen, J., Hull, J. and Poulos, Z. (2020). Deep hedging of derivatives using reinforcement learning. SSRN working paper. doi:10.2139/ssrn.3514586",
   davis: "Davis, M. H. A., Panas, V. G. and Zariphopoulou, T. (1993). European option pricing with transaction costs. <i>SIAM Journal on Control and Optimization</i>, 31(2), 470-493. doi:10.1137/0331022",
+  heston: "Heston, S. L. (1993). A closed-form solution for options with stochastic volatility with applications to bond and currency options. <i>The Review of Financial Studies</i>, 6(2), 327-343. doi:10.1093/rfs/6.2.327",
+  hull: "Hull, J. and White, A. (2017). Optimal delta hedging for options. <i>Journal of Banking &amp; Finance</i>, 82, 180-190. doi:10.1016/j.jbankfin.2017.05.006",
   imaki: "Imaki, S., Imajo, K., Ito, K., Minami, K. and Nakagawa, K. (2021). No-transaction band network: A neural network architecture for efficient deep hedging. arXiv:2103.01775",
   kolm: "Kolm, P. N. and Ritter, G. (2019). Dynamic replication and hedging: A reinforcement learning approach. <i>The Journal of Financial Data Science</i>, 1(1), 159-171. doi:10.3905/jfds.2019.1.1.159",
   leland: "Leland, H. E. (1985). Option pricing and replication with transactions costs. <i>The Journal of Finance</i>, 40(5), 1283-1301. doi:10.1111/j.1540-6261.1985.tb02383.x",
@@ -109,6 +135,20 @@ const behind = run.markets.filter((x) => x.agent > x.rule);
 const gain = (n: string) => usd(s[DELTA].averageScore - s[n].averageScore);
 const errors = Object.values(r).map((x) => x.averageError);
 const years = (d: string) => d.slice(0, 4);
+const undecided = ([a, b]: [number, number]) => a < 0 && b > 0;
+const ruleGap = 100 * (s[AGENT].score / s[RULE].score - 1);
+// A tie such as 15.25 rounds toward zero, so a gain is never rounded up.
+const one = (x: number) => (x - Math.sign(x) * 1e-9).toFixed(1);
+const shift = (x: number) => minus(`${x > 0 ? "+" : ""}${one(x)}%`);
+const within = (a: Against) => minus(`${shift(a.range[0])} to ${shift(a.range[1])}`);
+const [home] = hard.markets;
+const market = (start: string) => {
+  const found = hard.markets.find((x) => x.name.startsWith(start));
+  if (!found) throw new Error(`No market called ${start}`);
+  return found;
+};
+const calm = market("Steady"), past = market("Real"), set = hard.settings;
+if (!undecided(home.informed.range) || !undecided(past.textbook.range) || home.textbook.range[1] > 0 || calm.textbook.range[0] < 0) throw new Error("Section 8 is worded for other results. Rewrite it.");
 
 const body = `
 <header>
@@ -124,8 +164,9 @@ price paths it had not seen, with a cost of ${pct(ex)} per trade, the agent pays
 delta hedging and accepts ${change(s[AGENT].error, s[DELTA].error).slice(1)} more hedging error. The sum of the two falls by ${change(s[AGENT].score, s[DELTA].score).slice(1)}. We then apply the same agent, without retraining, to
 ${int(real.options)} options on real S&amp;P 500 prices from ${years(real.firstStart)} to ${years(real.lastPrice)}, under rules fixed before the data was opened. The sum falls
 by ${change(r[AGENT].score, r[DELTA].score).slice(1)} (95% range ${real.ranges[DELTA].score.map((x) => Math.abs(x)).sort((a, b) => a - b).join("% to ")}%). Most of this gain does not need machine learning: a tuned closed-form rule performs about as
-well in both tests, and the agent’s average score is within ${(100 * (s[AGENT].averageScore / s[BEST].averageScore - 1)).toFixed(1)}% of the best possible policy in simulation. We report both facts because they
-limit what this kind of agent can add in simple markets.</p></section>
+well in both tests, and the agent’s average score is within ${(100 * (s[AGENT].averageScore / s[BEST].averageScore - 1)).toFixed(1)}% of the best possible policy in simulation. A second agent, trained where
+volatility changes and prices jump, has ${Math.abs(home.textbook.average).toFixed(0)}% less hedging error than the textbook rule at the same cost. It ties with a rule that is given the settings of that market, and it
+does badly in a calm one. These comparisons show how much such an agent can add, and where.</p></section>
 
 <h2>1. Introduction</h2>
 <p>A bank or fund that sells a call option can offset its risk by holding some of the underlying stock. The classic recipe, due to
@@ -137,7 +178,7 @@ close enough to delta, and trade only when it is not. How close is close enough 
 cost. We let an agent learn that distance from simulated experience.</p>
 <p>We do not propose a new algorithm. The report contributes a small and fully reproducible study that compares a learned policy
 with strong opponents: a tuned analytical rule, and the exact best policy for the simulated market. It also contributes a test on
-real prices with the rules fixed in advance.</p>
+real prices and a test in a harder simulated market, both with the rules fixed in advance.</p>
 
 <h2>2. Related work</h2>
 <p>Leland (1985) adjusts the Black-Scholes volatility to account for the cost of trading at fixed intervals. Davis, Panas and
@@ -147,6 +188,8 @@ region around the ideal holding. Whalley and Wilmott (1997) derive an explicit f
 (2019) and Cao et al. (2020) use reinforcement learning with objectives that balance cost against risk. Imaki et al.
 (2021) build the no-trade region into the network, which makes training easier. Our agent uses their form of action. Mikkilä and
 Kanniainen (2023) train agents directly on S&amp;P 500 index option data. We train on simulated prices only and use real prices only as a test.</p>
+<p>Section 8 uses a market in which volatility changes at random, as in Heston (1993), and prices jump, as in Bates (1996). When prices and volatility move together, the hedge with the
+smallest variance is no longer the Black-Scholes delta. Hull and White (2017) study this hedge on traded options.</p>
 
 <h2>3. Problem</h2>
 <p>We sell one European call with strike ${m("K")} and expiry ${m("T")}, and hold ${m("h_t")} shares from day ${m("t")} to day ${m("t+1")}. Interest rates are zero. A trade
@@ -181,21 +224,24 @@ snapshot of the best seed is the published agent. It had seen ${int(run.training
 
 <h2>5. Opponents</h2>
 <p><b>Delta hedging.</b> Hold delta, adjusted every day or every second day, whatever it costs.</p>
-<p><b>Whalley-Wilmott rule.</b> Wait while the holding is within ${m("B_t")} of delta, otherwise trade to the edge. With gamma ${m(String.raw`\Gamma_t`)} and risk aversion ${m(String.raw`\lambda`)}:</p>
+<p><b>Whalley-Wilmott rule.</b> Wait while the holding is within ${m("B_t")} of delta, otherwise trade to the edge, from the first day on. With gamma ${m(String.raw`\Gamma_t`)} and risk aversion ${m(String.raw`\lambda`)}:</p>
 ${M(String.raw`B_t = \left( \frac{3}{2}\, \frac{c\, S_t\, \Gamma_t^{2}}{\lambda} \right)^{1/3}.`, 6)}
 <p>We tune ${m(String.raw`\lambda`)} on the validation paths for the lowest combined score, which gives ${m(String.raw`\lambda = ` + run.ruleStrength)}. The rule is therefore tuned directly for the reported measure, and the agent is not.</p>
+<p><b>Correction.</b> In the first version of this report the rule bought all of delta on the first day, while the agent could stop at the edge of its range. That put the rule at a
+small disadvantage. We corrected the rule and repeated the tests of Sections 6 and 7 with nothing else changed. The results of the agent are the same. The code documents both versions.</p>
 <p><b>Best possible policy.</b> The simulated market is fully known, so the policy that minimises equation (5) can be computed by
 dynamic programming on a grid of 281 prices and 401 holdings. This is impossible in a real market. Here it shows how much room is left.</p>
 
 <h2>6. Results on simulated prices</h2>
 <p>Prices follow geometric Brownian motion with ${pct(sim.option.volatility, 0)} volatility and no drift, over ${sim.option.days} trading days with one decision a day. All strategies
-hedge the same ${int(sim.averagePaths)} test paths. The test was run once, after all choices were made.</p>
+hedge the same ${int(sim.averagePaths)} test paths, which were opened after all choices were made. Only the correction described in Section 5 came later.</p>
 ${table(1, `Simulated prices, ${pct(ex)} per trade. The last column averages the combined score over all ${sim.costLevels.length} cost levels. Lower is better.`,
   ["Strategy", "Trades", "Cost", "Error", "Combined", "All levels"],
   [DELTA, SLOW, RULE, AGENT, BEST].map((n) => [n, ...stats(s[n]), usd(s[n].averageScore)]), AGENT)}
 <p>Against daily delta hedging, the agent changes cost by ${change(s[AGENT].cost, s[DELTA].cost)} (95% range ${range(run.ranges.cost)}), error by ${change(s[AGENT].error, s[DELTA].error)} (${range(run.ranges.error)}) and the
 combined score by ${change(s[AGENT].score, s[DELTA].score)} (${range(run.ranges.score)}), with ranges from resampling the test paths. The ${run.seeds.length} seeds score between ${spread(run.seeds.map((x) => x.score))}.</p>
-<p>The tuned rule is a strong opponent. Averaged over all cost levels it improves on daily delta hedging by ${gain(RULE)} per option, and the agent by ${gain(AGENT)}. The best possible policy improves on it by ${gain(BEST)}, so little is left for any method to find in this market.</p>
+<p>The tuned rule is a strong opponent. Averaged over all cost levels it improves on daily delta hedging by ${gain(RULE)} per option, and the agent by ${gain(AGENT)}. The best possible policy improves on it by ${gain(BEST)}, so little is left for any method to find in this market.
+At ${pct(ex)} per trade the agent’s combined score is ${Math.abs(ruleGap).toFixed(1)}% ${ruleGap > 0 ? "higher" : "lower"} than the rule’s (95% range ${range(run.ruleRanges.score)})${undecided(run.ruleRanges.score) ? ", which is too close to call" : ""}.</p>
 <p>Figure 1 shows what was learned. Near the strike, the agent’s range resembles the best possible one. At higher prices the agent accepts holding more shares than the best policy would.</p>
 <figure><div>${figure1}</div>
 ${key([["RL agent", BLUE, 2], ["Whalley-Wilmott rule", SLATE, 1.5, "5 3"], ["Best possible policy", INK, 1, "1.5 2.5"]])}
@@ -206,7 +252,7 @@ ${table(2, `Combined score in markets that differ from training, ${pct(ex)} per 
 
 <h2>7. Results on real prices</h2>
 <h3>7.1 Design</h3>
-<p>We wrote the rules of this test before opening the data, ran it once, and report everything the rules asked for. The data are daily closing values of the S&amp;P 500 index and the VIX
+<p>We wrote the rules of this test before opening the data, ran it once, and report everything the rules asked for. We ran it again only to correct the Whalley-Wilmott rule (Section 5). The data are daily closing values of the S&amp;P 500 index and the VIX
 from Cboe, ${years(real.firstStart)} to ${years(real.lastPrice)}. One option starts on each trading day, ${int(real.options)} in total, and lasts ${sim.option.days} trading days. Prices are scaled to start at $${sim.option.spot}.
 Volatility is the VIX on the starting day, fixed for the life of the option. It sets the premium, delta and the inputs of every strategy. The agent and the rule are exactly those of Section 6.</p>
 <p>Options that start close together share most of their prices. The 95% ranges therefore resample blocks of 252 consecutive starting days.</p>
@@ -226,9 +272,33 @@ strategy assumes ${pct(sim.option.volatility, 0)} volatility, as in training, th
 makes the extra error of trading less often hard to see. The average error is positive for every strategy, ${usd(Math.min(...errors))} to ${usd(Math.max(...errors))} per option, because premiums computed from the VIX were usually higher than what the
 options ended up costing. It should not be read as a profit from the agent.</p>
 
-<h2>8. Limitations</h2>
+<h2>8. A harder market</h2>
+<h3>8.1 Design</h3>
+<p>In the market of Section 6 little is left to learn. We therefore train a separate agent for a market in which volatility changes and prices jump. The rules of this test were also fixed in writing
+first. Variance ${m("v_t")} follows Heston (1993) and jumps ${m("J_t")} follow Bates (1996), still without drift:</p>
+${M(String.raw`\frac{dS_t}{S_t} = -\lambda_J\, \bar{\jmath}\, dt + \sqrt{v_t}\, dW_t + dJ_t, \qquad dv_t = ${set.pull}\,(${set.level} - v_t)\,dt + ${set.volvol}\sqrt{v_t}\,dB_t.`, 7)}
+<p>The correlation of ${m("W")} and ${m("B")} is ${minus(String(set.link))}. Jumps arrive ${set.jumps} times a year on average, and their log size is normal with mean ${minus(pct(set.jump_mean, 0))} and standard deviation ${pct(set.jump_sd, 0)}. Premiums are fair values in this model.</p>
+<p>The reward is that of equation (4), with the fair value of the option in place of the Black-Scholes value. The weight on risk ${m(String.raw`\kappa`)} becomes an input to the network, so one agent covers the whole curve of cost against risk. One output now moves the
+centre of the no-trade range away from delta, and the other sets its half width. Costs stay at ${pct(hard.cost)}, because only the ratio of cost to ${m(String.raw`\kappa`)} changes a strategy. The agent sees current volatility, and delta and gamma from a volatility forecast that knows the average level and the speed of return. It is not told how prices and volatility move together, or how jumps behave. We train
+five seeds for ${hardConfig.iterations} iterations of ${int(hardConfig.episodes)} options and choose one on validation paths.</p>
+<p>The opponents are three forms of the Whalley-Wilmott rule, each tuned at every point of its curve. The <i>textbook</i> rule keeps volatility at ${pct(Math.sqrt(set.level), 0)}. The second updates it daily. The <i>informed</i> rule centres its band on the minimum variance hedge, for which it is given the settings of the market. The best possible rule is again solved on a grid.</p>
+<p>At ${hard.kappas.length} values of ${m(String.raw`\kappa`)}, from ${hard.kappas[0]} to ${hard.kappas[hard.kappas.length - 1]}, we compare the agent’s error with that of each rule at the same trading cost, and report the average difference.</p>
+<h3>8.2 Findings</h3>
+<figure><div>${figure3}</div>
+${key([["RL agent", BLUE, 2], ["Textbook rule", SLATE, 1.5], ["Informed rule", SLATE, 1.5, "5 3"], ["Best possible rule", INK, 1, "1.5 2.5"]])}
+<figcaption><b>Figure 3.</b> Trading cost against hedging error on ${int(hard.paths)} unseen paths with changing volatility and jumps, ${pct(hard.cost)} per trade. Lower and further left is better. The axes do not start at zero.</figcaption></figure>
+${table(5, "Change in the agent’s hedging error at the same trading cost, with 95% ranges. Negative is better for the agent.",
+  ["Market", "Textbook rule", "Updated daily", "Informed rule"],
+  hard.markets.map((x) => [x.name, ...[x.textbook, x.current, x.informed].map((a) => `${shift(a.average)}<br><small>${within(a)}</small>`)]), home.name)}
+<p>Against the textbook rule the agent has ${one(Math.abs(home.textbook.average))}% less error at the same cost, and it closes ${Math.floor(hard.gapClosed)}% of the gap between that rule and the best possible one. In this market prices tend to fall when volatility rises, so the best holding lies below delta. The agent found this from experience.</p>
+<p>Against the informed rule the result is a tie: ${shift(home.informed.average)} (95% range ${within(home.informed)}). This is also the best of five training runs. The other ${hard.otherRuns.length} are ${one(Math.min(...hard.otherRuns))}% to ${one(Math.max(...hard.otherRuns))}% behind. The informed rule is already close to the best possible rule, so no method could have beaten it clearly.</p>
+<p>The agent depends on the market it was trained for. With steady volatility and no jumps its error is ${Math.floor(calm.textbook.average)}% higher than that of the textbook rule, because it still expects prices and volatility to move together. The informed rule fails in the same way. On the real prices of Section 7, with the VIX updated daily, there is no clear
+winner between the agent and the textbook rule. Only ${past.compared} of the ${hard.kappas.length} points could be compared there, because elsewhere the agent trades less than the rule does at any strength.</p>
+
+<h2>9. Limitations</h2>
 <ul>
 <li>The premiums in Section 7 are computed from the VIX. They are not traded option prices. The VIX measures expected volatility over 30 days, and our options last about 90.</li>
+<li>The settings of the harder market are our choice, and current volatility is known there exactly. In a real market it has to be estimated.</li>
 <li>One index, one type of option, one decision a day at the closing price. Dividends and interest are ignored.</li>
 <li>At ${pct(lowest.cost)} per trade the gain on real prices is only ${(100 * (1 - lowest[AGENT] / lowest[DELTA])).toFixed(1)}%. Large index funds and futures usually cost less than that to trade, so the result matters most in markets that are expensive to trade.</li>
 <li>Cost is a fixed share of trade value. Spreads that widen in a crisis and large trades that move the price are not modelled.</li>
@@ -237,14 +307,15 @@ options ended up costing. It should not be read as a profit from the agent.</p>
 <li>The historical data were public before this work began. The rules were fixed before we opened the files, but the history of this index is widely known.</li>
 </ul>
 
-<h2>9. Conclusion</h2>
+<h2>10. Conclusion</h2>
 <p>A small agent can learn, from simulated prices alone, when a hedge is worth correcting. It lowers the sum of cost and risk against daily delta hedging, in simulation and on ${Number(years(real.lastPrice)) - Number(years(real.firstStart)) + 1} years of
-real index prices. A tuned formula does about as well, and in simulation both are close to the best that is possible. Learning may have more to add where no good formula exists: costs that change, prices that jump, or many options hedged
-together. We have not tested those cases.</p>
+real index prices. A tuned formula does about as well, and in simulation both are close to the best that is possible.</p>
+<p>When volatility changes and prices jump, a second agent finds a clearly better hedge than the textbook rule. A formula that is given the settings of that market does as well, and in a calm market the agent does worse than the textbook. Learning may have more
+to add where no good formula exists, such as costs that change or many options hedged together. We have not tested those cases.</p>
 
 <h2>Reproducibility</h2>
-<p>The code trains all five seeds in about 13 minutes on an Apple M4 Pro and needs only Python and NumPy. It includes the trained weights, the baselines, the exact benchmark, both tests, the
-plan of the real-price test, and the program that builds this report. Every number here is read from the result files. The Cboe price files are not included and can be downloaded from Cboe. The code
+<p>The code trains the five seeds of the first agent in about 13 minutes and those of the second in about 18 minutes on an Apple M4 Pro, and needs only Python and NumPy. It includes the trained weights, the baselines, the exact benchmarks, all tests, the
+written plans of Sections 7 and 8, and the program that builds this report. Every number here is read from the result files. The Cboe price files are not included and can be downloaded from Cboe. The code
 and this report were written with the help of an AI assistant.</p>
 <p>This is a research report. It is not investment advice, and past or simulated results do not predict future ones.</p>
 
@@ -270,7 +341,7 @@ ul { margin: 0 0 2mm; padding-left: 5mm; } li { margin-bottom: 1mm; }
 table { width: 100%; border-collapse: collapse; margin: 4mm 0 5mm; font-size: 9.2pt; line-height: 1.35; break-inside: avoid; text-align: right; font-variant-numeric: lining-nums tabular-nums; hyphens: none; }
 caption, figcaption { text-align: left; font-size: 9pt; line-height: 1.35; margin-bottom: 1.6mm; }
 thead th { border-top: .8pt solid #0f172a; border-bottom: .5pt solid #0f172a; padding: 1.1mm 0 1.1mm 3mm; vertical-align: bottom; }
-tbody th, tbody td { padding: .75mm 0 .75mm 3mm; font-weight: 400; } tbody tr:last-child > * { border-bottom: .8pt solid #0f172a; padding-bottom: 1.2mm; }
+tbody th, tbody td { padding: .75mm 0 .75mm 3mm; font-weight: 400; } td small { font-size: 7.6pt; color: #475569; } tbody tr:last-child > * { border-bottom: .8pt solid #0f172a; padding-bottom: 1.2mm; }
 th:first-child { text-align: left; padding-left: 0; } tr.s > * { font-weight: 700; }
 figure { margin: 4mm 0 5mm; break-inside: avoid; } figure svg { width: 100%; height: auto; display: block; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
 svg text { font: 7.4px "STIX Two Text", "Times New Roman", serif; fill: #334155; } svg .t { font-weight: 600; font-size: 8.2px; fill: #0f172a; }

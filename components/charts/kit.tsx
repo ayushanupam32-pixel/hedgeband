@@ -76,10 +76,11 @@ export function HoverLayer({
   );
 }
 
-export function LineKey({ color, dashed = false }: { color: string; dashed?: boolean }) {
+/** `dashed` can be a dash pattern, for a chart with more than one kind of broken line. */
+export function LineKey({ color, dashed = false }: { color: string; dashed?: boolean | string }) {
   return (
     <svg width="16" height="8" aria-hidden="true" className="shrink-0">
-      <line x1="1" x2="15" y1="4" y2="4" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={dashed ? "4 4" : undefined} />
+      <line x1="1" x2="15" y1="4" y2="4" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={dashed === true ? "4 4" : dashed || undefined} />
     </svg>
   );
 }
@@ -91,7 +92,7 @@ export function Tooltip({
   width: number;
   top?: number;
   title: string;
-  rows: { label: string; value: string; color: string; dashed?: boolean }[];
+  rows: { label: string; value: string; color: string; dashed?: boolean | string }[];
 }) {
   // Sits right of the crosshair, flips left when there is no room, and never leaves the chart.
   const ref = useRef<HTMLDivElement>(null);

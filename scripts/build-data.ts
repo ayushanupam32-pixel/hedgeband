@@ -11,7 +11,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import {
   bandPositions, deltaPositions, evaluate, mean, pricePath, rng, round, stdev, type HedgeRun, type OptionSpec,
 } from "../lib/engine.ts";
-import type { MarketTest, RunInfo, SimulationData, StrategyAverages, TradeoffData } from "../lib/types.ts";
+import type { Against, CostError, HarderTest, MarketTest, RunInfo, SimulationData, StrategyAverages, TradeoffData } from "../lib/types.ts";
 
 const SEED = 20270101;
 const AVERAGE_PATHS = 3000;
@@ -102,6 +102,62 @@ const marketFile = new URL("../model/runs/market.json", import.meta.url);
 const ownAgent = model?.run !== undefined && process.argv[arg + 1].endsWith("model/runs/export.json");
 const market = ownAgent && existsSync(marketFile) ? (JSON.parse(readFileSync(marketFile, "utf8")) as MarketTest) : null;
 writeFileSync(new URL("market.json", OUT), JSON.stringify(market, null, 1));
+
+// The second agent, for a market with changing volatility and jumps. Same rule: only beside our own agent.
+type Curve = "fixed" | "current" | "minimum";
+interface HarderMarket {
+  paths: number;
+  agent: CostError[];
+  best: CostError[];
+  delta: Record<string, CostError>;
+  rules: Record<Curve, CostError[]>;
+  agentAgainst: Record<Curve, Against & { each: (number | null)[] }>;
+  agentAgainstBest: Against;
+  gapClosed: Record<Curve, number>;
+  seeds: Record<string, Record<Curve, Against>>;
+}
+interface HarderResult {
+  cost: number;
+  market: HarderTest["settings"];
+  kappas: number[];
+  chosenSeed: number;
+  textbookRule: Curve;
+  strongestRule: Curve;
+  markets: Record<string, HarderMarket>;
+}
+const DELTA_DAYS = [1, 2, 3, 5];
+const against = ({ average, range }: Against): Against => ({ average, range });
+
+function harderTest(): HarderTest | null {
+  const file = new URL("../model/runs/harder/result.json", import.meta.url);
+  if (!ownAgent || !existsSync(file)) return null;
+  const r = JSON.parse(readFileSync(file, "utf8")) as HarderResult;
+  const m = r.markets.main;
+  const names: Record<string, string> = { main: "As trained", real: "Real S&P 500 prices" };
+  return {
+    paths: m.paths,
+    cost: r.cost,
+    settings: r.market,
+    kappas: r.kappas,
+    agent: m.agent,
+    textbook: m.rules[r.textbookRule],
+    informed: m.rules[r.strongestRule],
+    best: m.best,
+    delta: DELTA_DAYS.map((d) => ({ everyDays: d, at: m.delta[d] })),
+    againstBest: m.agentAgainstBest.average,
+    gapClosed: m.gapClosed[r.textbookRule],
+    otherRuns: Object.entries(m.seeds).filter(([s]) => Number(s) !== r.chosenSeed).map(([, x]) => x[r.strongestRule].average),
+    markets: Object.entries(r.markets).map(([name, x]) => ({
+      name: names[name] ?? name,
+      paths: x.paths,
+      compared: x.agentAgainst[r.textbookRule].each.filter((e) => e !== null).length,
+      textbook: against(x.agentAgainst[r.textbookRule]),
+      current: against(x.agentAgainst.current),
+      informed: against(x.agentAgainst[r.strongestRule]),
+    })),
+  };
+}
+writeFileSync(new URL("harder.json", OUT), JSON.stringify(harderTest()));
 
 // The trade-off chart: classic delta hedging only, from 8 times a day to monthly.
 const PER_DAY = 8;

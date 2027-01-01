@@ -36,6 +36,8 @@ export interface RunInfo {
   exampleCost: number;
   /** 95% bootstrap range of each percentage change against daily delta hedging */
   ranges: { cost: [number, number]; error: [number, number]; score: [number, number] };
+  /** The same, against the Whalley-Wilmott rule */
+  ruleRanges?: RunInfo["ranges"];
   comparison: { name: string; cost: number; error: number; trades: number; score: number; averageScore: number }[];
   seeds: { seed: number; score: number; averageScore: number }[];
   markets: { market: string; classic: number; rule: number; agent: number }[];
@@ -71,6 +73,48 @@ export interface MarketTest {
   separate: { options: number } & ByStrategy;
   fixedVolatility: ByStrategy;
   periods: ({ from: number; to: number; options: number } & ByStrategy)[];
+}
+
+/** Average cost and standard deviation of the error, in dollars per option contract */
+export type CostError = [cost: number, error: number];
+
+/** Change in the agent's error at the same trading cost, in percent. Negative is better for the agent. */
+export interface Against {
+  average: number;
+  range: [number, number];
+}
+
+/** The second agent, in a market with changing volatility and jumps. From model/runs/harder/result.json, plan in docs/HARDER_MARKET.md. */
+export interface HarderTest {
+  paths: number;
+  /** Cost per trade, 0.002 = 0.20% */
+  cost: number;
+  settings: { pull: number; level: number; volvol: number; link: number; jumps: number; jump_mean: number; jump_sd: number };
+  /** Weight on risk for each of the agent's points */
+  kappas: number[];
+  agent: CostError[];
+  /** Whalley-Wilmott with volatility fixed at 20% */
+  textbook: CostError[];
+  /** Whalley-Wilmott around the minimum variance hedge, given the settings of the market */
+  informed: CostError[];
+  /** The best possible rule, solved on a grid */
+  best: CostError[];
+  delta: { everyDays: number; at: CostError }[];
+  /** Agent against the best possible rule, and the share of the gap between the textbook rule and the best one that it closes */
+  againstBest: number;
+  gapClosed: number;
+  /** The training runs that were not chosen, against the informed rule */
+  otherRuns: number[];
+  /** First the market it was trained for, then others, then real prices */
+  markets: {
+    name: string;
+    paths: number;
+    /** How many of the agent's points could be compared with the textbook rule */
+    compared: number;
+    textbook: Against;
+    current: Against;
+    informed: Against;
+  }[];
 }
 
 export interface TradeoffPoint {

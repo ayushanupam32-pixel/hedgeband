@@ -66,11 +66,11 @@ def delta_band(every=1, vol=VOL):
     return band
 
 
-def whalley_wilmott_band(risk_aversion, vol=VOL, from_edge=False):
-    """Buys delta on the first day, or only up to the edge of the band, which is cheaper."""
+def whalley_wilmott_band(risk_aversion, vol=VOL, full_start=False):
+    """Trades to the edge of the band, from the first day on. full_start buys all of delta first, as in the first version of the tests."""
     def band(day, s, c):
         _, d, g = black_scholes(s, day, vol)
-        if day == 0 and not from_edge:
+        if day == 0 and full_start:
             return d, d
         b = np.cbrt(1.5 * c * s * g * g / risk_aversion)
         return d - b, d + b
