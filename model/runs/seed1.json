@@ -1,0 +1,126 @@
+{
+ "seed": 1,
+ "config": {
+  "kappa": 1.5,
+  "iterations": 400,
+  "episodes": 4096,
+  "epochs": 4,
+  "minibatch": 8192,
+  "lr": 0.001,
+  "critic_lr": 0.001,
+  "clip": 0.2,
+  "gamma": 1.0,
+  "gae": 0.97,
+  "noise_start": 0.5,
+  "noise_end": 0.15,
+  "reward_scale": 10.0
+ },
+ "minutes": 13.0,
+ "log": [
+  {
+   "iteration": 0,
+   "objective": 0.82739,
+   "score": 1.15861
+  },
+  {
+   "iteration": 20,
+   "objective": 0.79795,
+   "score": 1.12442
+  },
+  {
+   "iteration": 40,
+   "objective": 0.7956,
+   "score": 1.11765
+  },
+  {
+   "iteration": 60,
+   "objective": 0.79699,
+   "score": 1.11916
+  },
+  {
+   "iteration": 80,
+   "objective": 0.79688,
+   "score": 1.11803
+  },
+  {
+   "iteration": 100,
+   "objective": 0.79508,
+   "score": 1.11705
+  },
+  {
+   "iteration": 120,
+   "objective": 0.79214,
+   "score": 1.11262
+  },
+  {
+   "iteration": 140,
+   "objective": 0.79182,
+   "score": 1.1119
+  },
+  {
+   "iteration": 160,
+   "objective": 0.79108,
+   "score": 1.11077
+  },
+  {
+   "iteration": 180,
+   "objective": 0.7931,
+   "score": 1.11275
+  },
+  {
+   "iteration": 200,
+   "objective": 0.79096,
+   "score": 1.1124
+  },
+  {
+   "iteration": 220,
+   "objective": 0.78437,
+   "score": 1.1063
+  },
+  {
+   "iteration": 240,
+   "objective": 0.78602,
+   "score": 1.10826
+  },
+  {
+   "iteration": 260,
+   "objective": 0.78323,
+   "score": 1.10582
+  },
+  {
+   "iteration": 280,
+   "objective": 0.78455,
+   "score": 1.10709
+  },
+  {
+   "iteration": 300,
+   "objective": 0.78377,
+   "score": 1.10624
+  },
+  {
+   "iteration": 320,
+   "objective": 0.77996,
+   "score": 1.10194
+  },
+  {
+   "iteration": 340,
+   "objective": 0.78244,
+   "score": 1.10529
+  },
+  {
+   "iteration": 360,
+   "objective": 0.78096,
+   "score": 1.10296
+  },
+  {
+   "iteration": 380,
+   "objective": 0.78011,
+   "score": 1.10257
+  },
+  {
+   "iteration": 400,
+   "objective": 0.78031,
+   "score": 1.10269
+  }
+ ]
+}

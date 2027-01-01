@@ -1,0 +1,40 @@
+{
+  "name": "hedgeband",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/build-data.ts",
+    "test": "node --test lib/*.test.ts",
+    "paper": "node scripts/build-paper.ts",
+    "dev": "next dev",
+    "build": "next build",
+    "typecheck": "tsc --noEmit",
+    "preview": "npx --yes serve@14 out -l 4173",
+    "deploy": "npm run build && vercel deploy out --project hedgeband --local-config vercel.json --prod"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "@visx/curve": "^4.0.0",
+    "@visx/group": "^4.0.0",
+    "@visx/scale": "^4.0.0",
+    "@visx/shape": "^4.0.0",
+    "geist": "^1.10.0",
+    "katex": "^0.19.7",
+    "motion": "^15.1.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/katex": "^0.16.8",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
+  }
+}

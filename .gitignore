@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+__pycache__
+model/runs/export.json
+paper/paper.html
+.vercel
+.env*
+my-runs

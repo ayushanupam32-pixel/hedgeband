@@ -1,0 +1,214 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+/* Design tokens. Reference: docs/DESIGN_SYSTEM.md */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-page: #f8fafc;
+  --color-surface: #ffffff;
+  --color-sunken: #f1f5f9;
+  --color-ink: #0f172a;
+  --color-body: #334155;
+  --color-muted: #475569;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+  --color-accent: #2563eb;
+  --color-accent-strong: #1d4ed8;
+  --color-accent-wash: #eff5ff;
+  /* Chart series. Colour follows the strategy, everywhere on the page. */
+  --color-agent: #2563eb;
+  --color-baseline: #64748b;
+  /* Reserved for gain and loss. Never decoration. */
+  --color-gain: #059669;
+  --color-loss: #dc2626;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Two radii only: controls 8px, panels 12px. */
+  --radius-*: initial;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 88px;
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  body {
+    background: var(--color-page);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  ::selection { background: #dbe7fe; color: var(--color-ink); }
+  button, summary, label { -webkit-tap-highlight-color: transparent; }
+  button:not(:disabled), summary { cursor: pointer; }
+}
+
+@utility wrap {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+@utility section-y { padding-block: clamp(4.5rem, 9vw, 8rem); }
+@utility display {
+  color: var(--color-ink);
+  font-weight: 600;
+  font-size: clamp(2.625rem, 6.1vw, 5.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+@utility headline {
+  color: var(--color-ink);
+  font-weight: 600;
+  font-size: clamp(2rem, 4.1vw, 3.375rem);
+  line-height: 1.07;
+  letter-spacing: -0.033em;
+  text-wrap: balance;
+}
+@utility title {
+  color: var(--color-ink);
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+@utility lede {
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  line-height: 1.55;
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+@utility figure-note {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+@utility panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+
+/* Buttons: default, hover, focus-visible (global), active, disabled */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0.625rem 1.125rem;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  font-weight: 500;
+  font-size: 1rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition: background-color 160ms, border-color 160ms, transform 120ms;
+  &:active:not([aria-disabled="true"]) { transform: translateY(1px); }
+}
+@utility btn-primary {
+  background: var(--color-accent);
+  color: var(--color-white);
+  &:hover { background: var(--color-accent-strong); }
+}
+@utility btn-quiet {
+  background: var(--color-surface);
+  border-color: var(--color-line-strong);
+  color: var(--color-ink);
+  &:hover { background: var(--color-sunken); border-color: #94a3b8; }
+}
+@utility btn-disabled {
+  background: var(--color-sunken);
+  border: 1px dashed var(--color-line-strong);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+/* Range inputs */
+@layer components {
+  .range {
+    --fill: 50%;
+    appearance: none;
+    width: 100%;
+    height: 32px;
+    background: transparent;
+    cursor: pointer;
+    margin: 0;
+    touch-action: pan-y;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--color-ink) var(--fill), var(--color-line-strong) var(--fill));
+  }
+  .range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--color-line-strong); }
+  .range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--color-ink); }
+  .range::-webkit-slider-thumb {
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    margin-top: -10px;
+    border-radius: 50%;
+    background: var(--color-surface);
+    border: 2px solid var(--color-ink);
+    transition: background-color 160ms;
+  }
+  .range::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--color-surface);
+    border: 2px solid var(--color-ink);
+  }
+  .range:hover::-webkit-slider-thumb { background: var(--color-sunken); }
+  .range:active::-webkit-slider-thumb { background: var(--color-ink); }
+  .range:focus-visible { outline: none; }
+  .range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  .range:focus-visible::-moz-range-thumb { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+  details > summary { list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+
+  .skeleton { background: var(--color-sunken); border-radius: var(--radius-control); }
+  .katex { font-size: 1.08em; }
+  .katex-display { margin: 1.25rem 0; overflow-x: auto; overflow-y: hidden; padding-block: 4px; }
+}
+
+/* Motion. Everything here is switched off by prefers-reduced-motion or when scripts are off. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-reveal] {
+    transition: opacity 620ms cubic-bezier(0.16, 1, 0.3, 1), transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  [data-reveal]:not([data-visible]) { opacity: 0; transform: translateY(14px); }
+  [data-visible] .draw { animation: draw 1200ms cubic-bezier(0.4, 0, 0.2, 1) 120ms backwards; }
+  [data-reveal]:not([data-visible]) .loop-node { background: var(--color-surface); color: var(--color-muted); border-color: var(--color-line-strong); }
+  .loop-node { transition: background-color 420ms, color 420ms, border-color 420ms; transition-delay: calc(var(--i) * 260ms + 200ms); }
+  .skeleton { animation: breathe 1.6s ease-in-out infinite; }
+}
+@keyframes draw {
+  from { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+}
+@keyframes breathe { 50% { opacity: 0.55; } }

@@ -1,0 +1,61 @@
+# The agent and its results
+
+Code in `model/`, Python 3 with NumPy only. The trained weights are in `model/runs/`.
+
+| File | What it does |
+|---|---|
+| `hedging.py` | Simulated market, Black-Scholes, baselines, scoring, and the best possible policy |
+| `agent.py` | What the agent sees and does, and its two small networks |
+| `train.py` | PPO training |
+| `evaluate.py` | The final test, and the export for the site |
+| `market_test.py` | The same agent on real S&P 500 prices |
+| `bands.py` | Data for the first figure of the paper |
+| `check.py` | Gradients, agreement with `lib/engine.ts`, and the meaning of the reward |
+
+## How it works
+
+Each day the policy network picks two widths: how far the holding may drift below and above delta. Inside that range the agent waits. Outside it, the agent trades to the nearest edge. The form comes from Imaki et al. (2021). The widths are learned.
+
+The reward is minus the trading cost, minus kappa / 2 times the squared one-day hedging error. Prices have no drift, so the total is, on average, minus (cost + kappa / 2 x variance of the final error). Kappa is 1.5 per US dollar.
+
+## Results
+
+10,000 test paths, used once, after all training and tuning. Per option on 100 shares, at 0.20% per trade. Lower is better.
+
+| Strategy | Trades | Cost | Error | Combined | Combined, average of all cost levels |
+|---|---|---|---|---|---|
+| Delta hedging, daily | 60 | $70.93 | $43.80 | $114.73 | $132.46 |
+| Delta hedging, every 2 days | 31 | $56.51 | $60.21 | $116.73 | $130.85 |
+| Whalley-Wilmott rule, tuned | 35 | $46.72 | $54.15 | $100.87 | $110.28 |
+| **RL agent** | **31** | **$44.71** | **$55.94** | **$100.64** | **$109.16** |
+| Best possible policy | 32 | $45.58 | $54.22 | $99.80 | $108.23 |
+
+Against daily delta hedging: cost -37%, error +28%, combined -12% (95% range -12.9% to -11.7%).
+
+## What these results do and do not show
+
+- The agent beats daily delta hedging at every cost level from 0.05% up. With free trading it is marginally worse ($43.95 against $43.80).
+- It takes on more risk to do so. The gain depends on weighing cost and error equally.
+- **Most of the gain does not need machine learning.** The tuned Whalley-Wilmott rule improves on delta hedging by $22 on average, the agent by $23. The two are level at 0.20%, and the agent's lead reaches 2% at 0.50%.
+- When the market is rougher than in training (30% volatility), the rule beats the agent: $169 against $171. The agent still beats delta hedging ($193).
+- Everything in the table above is simulated, with one type of option.
+- On real S&P 500 prices from 1990 to 2026, the same agent scores 11% better than daily delta hedging and level with the tuned rule: $152 against $172 and $153. See [REAL_PRICES.md](REAL_PRICES.md).
+
+## Choices made on validation paths
+
+- PPO settings: seven short trials. A longer credit horizon (`gae` 0.97) and smaller batches (8,192) helped.
+- The snapshot and the seed that were published: seed 1, iteration 320. All five seeds are within 0.4% of each other.
+- The strength of the Whalley-Wilmott rule: 10, from a search between 1 and 50.
+
+## Reproduce
+
+```bash
+python3 model/check.py
+python3 model/train.py
+python3 model/evaluate.py
+python3 model/market_test.py <folder with the two Cboe files>
+npm run data -- --model model/runs/export.json
+npm run paper
+```
+
+If you change the agent after looking at the test results, test it on a new set of paths (change the seed in `hedging.py`). Otherwise the test is no longer unseen.
