@@ -16,7 +16,7 @@
     <img src="https://img.shields.io/badge/Next.js-16-black?style=for-the-badge" alt="Next.js 16" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT License" /></a>
     <a href="public/paper.pdf"><img src="https://img.shields.io/badge/Paper-PDF-red?style=for-the-badge" alt="Read the paper" /></a>
-    <a href="https://hedgeband.vercel.app"><img src="https://img.shields.io/badge/Live-Simulator-2563EB?style=for-the-badge" alt="Open the live simulator" /></a>
+    <a href="https://hedgeband.vercel.app"><img src="https://img.shields.io/badge/Live-Simulator-1E40AF?style=for-the-badge" alt="Open the live simulator" /></a>
   </p>
 
 </div>
@@ -55,7 +55,7 @@ S&P 500 prices, the paper and the interactive website.
 <table>
   <tr>
     <td width="50%">
-      <img src="images/screenshot-1.webp" alt="First screen of the website with a chart of shares held" width="100%"/>
+      <img src="images/screenshot-1.webp" alt="First screen of the website: a steel ball inside a blue band on a rail" width="100%"/>
       <p align="center"><em>The Idea</em></p>
     </td>
     <td width="50%">
@@ -65,7 +65,7 @@ S&P 500 prices, the paper and the interactive website.
   </tr>
   <tr>
     <td width="50%">
-      <img src="images/screenshot-3.webp" alt="Results on simulated prices" width="100%"/>
+      <img src="images/screenshot-3.webp" alt="Main result on simulated prices, with its limits" width="100%"/>
       <p align="center"><em>Results on Simulated Prices</em></p>
     </td>
     <td width="50%">
@@ -84,11 +84,31 @@ S&P 500 prices, the paper and the interactive website.
 
 ## Results
 
+### Headline Result
+
+**In simulation, the second agent has 15% less hedging error than the textbook
+Whalley-Wilmott rule at the same trading cost.** This is an out-of-sample test on
+50,000 unseen paths with changing volatility and jumps. A formula that is given the
+settings of that market does as well: the result is a tie (+0.1%, 95% range -0.2% to +0.4%).
+
+Read it with its limits:
+
+- **In a calm market it does badly.** With steady volatility and no jumps, its error is 38% higher than the textbook rule's.
+- **On historical prices there is no clear winner.** Across 9,251 S&P 500 options from 1990 to 2026, its error is 0.6% lower than the textbook rule's, with a 95% range of -10.2% to +7.0%.
+- **One baseline was corrected.** In the first agent's tests, the Whalley-Wilmott rule once had a small first-day handicap. It was [fixed and the tests were repeated](docs/MODEL.md#a-correction). The 15% result never had it.
+- **It is not a trading result.** Nobody has traded with these agents.
+
+How the test works: [In a Harder Market](#in-a-harder-market).
+
+### The First Agent
+
+This agent learned in a market with steady volatility, and is compared with daily delta hedging.
+
 Dollars per option on 100 shares starting at $100, at a cost of 0.20% per trade.
 **Combined** is the average trading cost plus the standard deviation of the hedging
 error. Lower is better.
 
-| Strategy | Simulated prices | Real S&P 500 prices |
+| Strategy | Simulated, out of sample | Historical S&P 500 backtest |
 |---|---|---|
 | Delta hedging, daily | $114.73 | $171.67 |
 | Delta hedging, every 2 days | $116.73 | $164.33 |
@@ -117,7 +137,7 @@ that covers the whole curve of cost against risk.
   <img src="images/harder-market.svg" width="90%" alt="Trading cost against hedging error for the agent, the classic rules and the best possible rule">
 </p>
 
-- **Against the textbook Whalley-Wilmott rule**, the agent has 15% less hedging error at the same cost.
+- **Against the textbook Whalley-Wilmott rule**, the agent has 15% less hedging error at the same cost, on 50,000 unseen simulated paths.
 - **Against the strongest classic rule**, which is given the settings of the market, it is a tie (+0.1%, 95% range -0.2% to +0.4%).
 - **It learned to hold less than delta**, close to the exact answer, without being told why that helps in this market.
 - **It depends on the market it learned.** With steady volatility and no jumps, its error is 38% higher than the textbook rule's. On real prices there is no clear winner between the two.

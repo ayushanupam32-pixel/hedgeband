@@ -11,6 +11,7 @@ import { dollars, percent } from "@/lib/format";
 import { charts, conditions, figures, real } from "@/lib/results";
 import { site } from "@/lib/site";
 import type { Against } from "@/lib/types";
+import { ExampleChart } from "./Story";
 
 const { option, policy, costLevels, averages, averagePaths, contractSize } = simulation;
 const exampleCost = percent(costLevels[exampleLevel]);
@@ -18,23 +19,26 @@ const standIn = simulation.source === "stand-in";
 const waiting = figures.some((f) => !f.result) || charts.some((c) => !c.series);
 
 export function Proof() {
+  const Heading = lead ? "h3" : "h2";
   return (
     <section id="results" className="section-y border-t border-line">
       <div className="wrap">
-        <h2 className="headline">Measured against the classic method.</h2>
+        {lead && <Headline {...lead} />}
+        <Heading className={lead ? "headline mt-20 text-[clamp(1.75rem,3.2vw,2.75rem)] md:mt-28" : "headline"}>Measured against the classic method.</Heading>
         <p className="lede mt-6">
           Both strategies see the same prices and pay the same costs, and we report cost and risk together.
           {waiting
             ? " Results from the trained agent are not published yet, so those spaces stay empty."
-            : ` The agent hedged ${averagePaths.toLocaleString("en-US")} simulated price paths it had never seen${real ? ", then real ones" : ""}.`}
+            : ` ${lead ? "Our first agent" : "The agent"} hedged ${averagePaths.toLocaleString("en-US")} simulated price paths it had never seen${real ? ", then real ones" : ""}.`}
         </p>
-        <Reveal className="panel mt-12">
+        <div className="mt-12"><ExampleChart /></div>
+        <Reveal className="panel mt-6">
           <p className="border-b border-line px-5 py-4 text-[0.9375rem] font-medium text-ink md:px-8">
-            RL agent against daily delta hedging, at {exampleCost} per trade
+            {!standIn && "Out-of-sample simulation: "}RL agent against daily delta hedging, at {exampleCost} per trade
           </p>
-          <dl className="grid gap-px border-b border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="grid gap-3 border-b border-line p-5 sm:grid-cols-2 md:gap-4 md:p-8 lg:grid-cols-4">
             {figures.map((f) => (
-              <div key={f.label} className="bg-surface p-5 md:p-8">
+              <div key={f.label} className="tile">
                 <dt className="font-medium text-ink">{f.label}</dt>
                 <dd>
                   <span className="mt-3 flex min-h-12 items-center">
@@ -54,11 +58,11 @@ export function Proof() {
           </div>
           <div className="border-t border-line p-5 md:p-8">
             <h3 className="text-[0.9375rem] font-semibold leading-6 text-ink">Test conditions</h3>
-            <dl className="mt-4 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-4 [&>:last-child]:sm:col-span-2">
+            <dl className="mt-4 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
               {conditions.map((c) => (
                 <div key={c.label}>
-                  <dt className="text-[0.8125rem] leading-5 text-muted">{c.label}</dt>
-                  <dd className="text-[0.9375rem] leading-6 text-ink">{c.value ?? <Pending />}</dd>
+                  <dt className="text-[0.875rem] leading-5 text-muted">{c.label}</dt>
+                  <dd className="mt-0.5 text-balance text-[0.9375rem] leading-6 text-ink">{c.value ?? <Pending />}</dd>
                 </div>
               ))}
             </dl>
@@ -83,6 +87,9 @@ function RealPrices({ options, first, last, score, cost, error, low, rule, chart
         each trading day from {first} to {last}.
       </p>
       <Reveal className="panel mt-10">
+        <p className="border-b border-line px-5 py-4 text-[0.9375rem] font-medium text-ink md:px-8">
+          Historical backtest: RL agent against daily delta hedging, at {exampleCost} per trade
+        </p>
         <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div className="border-b border-line p-5 md:p-8 lg:border-b-0 lg:border-r">
             <p className="font-medium text-ink">Cost and error combined</p>
@@ -112,21 +119,21 @@ function RealPrices({ options, first, last, score, cost, error, low, rule, chart
           </div>
           <div className="min-w-0 p-5 md:p-8"><ResultChart {...chart} /></div>
         </div>
-        <dl className="grid gap-x-10 gap-y-6 border-t border-line p-5 md:grid-cols-3 md:p-8">
-          <div>
+        <dl className="grid gap-3 border-t border-line p-5 md:grid-cols-3 md:gap-4 md:p-8">
+          <div className="tile">
             <dt className="text-[0.9375rem] font-semibold text-ink">Cheap trading leaves little to save</dt>
             <dd className="figure-note mt-1">
               At {percent(low.cost)} per trade the gain is only {low.gain}%. Large index funds and futures usually cost less than
               that to trade.
             </dd>
           </div>
-          <div>
+          <div className="tile">
             <dt className="text-[0.9375rem] font-semibold text-ink">A simple rule does {rule.tie ? "as well" : "nearly as well"}</dt>
             <dd className="figure-note mt-1">
               A tuned no-trade rule scores {rule.score}, the agent {rule.agent}.{rule.tie && " The gap is too small to call."}
             </dd>
           </div>
-          <div>
+          <div className="tile">
             <dt className="text-[0.9375rem] font-semibold text-ink">The option prices are estimates</dt>
             <dd className="figure-note mt-1">
               Share prices are real. Option prices are calculated from the VIX, an index of expected volatility.
@@ -143,6 +150,66 @@ const change = (x: number, dp = 1) => `${x > 0 ? "+" : ""}${(x - Math.sign(x) * 
 const between = ({ range: [a, b] }: Against) => `${change(a)} to ${change(b)}`;
 const calm = harder?.markets.find((m) => m.name.startsWith("Steady"));
 const history = harder?.markets.find((m) => m.name.startsWith("Real"));
+
+const includesZero = ({ range: [a, b] }: Against) => a < 0 && b > 0;
+
+/** The result the page leads with, and what has to be read with it. Shown only when every part of it still holds in the data. */
+const lead =
+  harder && calm && history && market && includesZero(harder.markets[0].informed) && includesZero(history.textbook) && harder.markets[0].textbook.range[1] < 0
+    ? { paths: harder.paths, cost: harder.cost, main: harder.markets[0], calm: calm.textbook, past: history.textbook, test: market }
+    : null;
+
+function Headline({ paths, cost, main, calm, past, test }: NonNullable<typeof lead>) {
+  const limits = [
+    {
+      label: "Against the informed rule",
+      value: "A tie",
+      note: `The agent’s error is ${Math.abs(main.informed.average).toFixed(1)}% ${main.informed.average > 0 ? "higher" : "lower"}, with a 95% range of ${between(main.informed)}. This formula is told how the market works.`,
+    },
+    {
+      label: "In a calm market",
+      value: `${Math.floor(calm.average)}% more error`,
+      note: "Against the textbook rule, when volatility is steady and prices never jump. The agent only knows the market it learned.",
+    },
+    {
+      label: "On historical prices",
+      value: "No clear winner",
+      note: `${change(past.average)} against the textbook rule, with a 95% range of ${between(past)}, on ${test.options.toLocaleString("en-US")} S&P 500 options from ${test.firstStart.slice(0, 4)} to ${test.lastPrice.slice(0, 4)}.`,
+    },
+    {
+      label: "A correction",
+      value: "Fixed and retested",
+      note: "We once gave the Whalley-Wilmott rule a small first-day handicap in our first agent’s tests. The result above never had it.",
+    },
+  ];
+  return (
+    <>
+      <h2 className="headline max-w-[26ch]">{Math.round(-main.textbook.average)}% less hedging error at the same cost, in simulation.</h2>
+      <p className="lede mt-6">
+        That is our second agent against the textbook Whalley-Wilmott rule, on {paths.toLocaleString("en-US")} unseen simulated paths
+        where volatility changes and prices jump. A formula that is told how this market works does just as well.
+      </p>
+      <div className="panel mt-12 p-5 md:p-8">
+        <h3 className="text-[0.9375rem] font-medium text-ink">Read it with its limits</h3>
+        <dl className="mt-4 grid gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-4">
+          {limits.map((l) => (
+            <div key={l.label} className="tile">
+              <dt className="text-[0.9375rem] text-body">{l.label}</dt>
+              <dd>
+                <span className="mt-1.5 block text-[1.375rem] font-semibold leading-8 tracking-[-0.015em] text-ink">{l.value}</span>
+                <span className="figure-note mt-2 block max-w-[38ch]">{l.note}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <p className="figure-note mt-5 max-w-[85ch]">
+        Out-of-sample simulation at {percent(cost)} per trade. It says nothing about trading profit, and nobody has traded with this agent.{" "}
+        <a href="#harder-market" className="font-medium text-ink underline decoration-muted/50 underline-offset-4 hover:decoration-current">See the full comparison</a>.
+      </p>
+    </>
+  );
+}
 
 /** A second agent, for a market with changing volatility and jumps. */
 export function Harder() {
@@ -170,8 +237,8 @@ export function Harder() {
               delta={harder.delta}
             />
           </div>
-          <div className="grid gap-x-12 gap-y-10 border-t border-line p-5 md:grid-cols-2 md:p-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,3fr)_minmax(0,4fr)]">
-            <div>
+          <div className="grid gap-3 border-t border-line p-5 md:grid-cols-2 md:gap-4 md:p-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,3fr)_minmax(0,4fr)]">
+            <div className="tile">
               <h3 className="font-medium text-ink">Against the textbook rule</h3>
               <p className="num mt-2 text-4xl font-semibold text-ink md:text-5xl"><CountUp value={Math.round(textbook.average)} suffix="%" /></p>
               <p className="figure-note mt-3 max-w-[38ch]">
@@ -179,7 +246,7 @@ export function Harder() {
                 the gap to the best possible rule.
               </p>
             </div>
-            <div>
+            <div className="tile">
               <h3 className="font-medium text-ink">Against the informed rule</h3>
               <p className="num mt-2 text-4xl font-semibold text-ink md:text-5xl">
                 <CountUp value={informed.average} decimals={1} prefix={informed.average > 0 ? "+" : ""} suffix="%" />
@@ -189,7 +256,7 @@ export function Harder() {
                 {harder.otherRuns.length} training runs were {Math.min(...harder.otherRuns).toFixed(1)}% to {Math.max(...harder.otherRuns).toFixed(1)}% behind it.
               </p>
             </div>
-            <div className="border-t border-line-strong pt-8 md:col-span-2 lg:col-span-1 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
+            <div className="tile md:col-span-2 lg:col-span-1">
               <h3 className="font-semibold text-ink">It only knows the market it learned</h3>
               <p className="mt-2 max-w-[60ch] text-[0.9375rem] leading-6">
                 When prices stay calm, its error is {Math.floor(calm.textbook.average)}% higher than the textbook rule’s. On real
@@ -207,12 +274,14 @@ export function Harder() {
 function Panel({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
   return (
     <details className="group border-b border-line-strong">
-      <summary className="flex items-start justify-between gap-6 py-6 transition-colors hover:text-ink">
+      <summary className="-mx-3 flex items-start justify-between gap-6 rounded-control px-3 py-6 transition-colors hover:bg-sunken active:bg-line md:-mx-4 md:px-4">
         <span>
           <span className="title block md:text-[1.375rem]">{title}</span>
           <span className="mt-1 block text-[1rem] text-muted">{summary}</span>
         </span>
-        <CaretDown size={22} aria-hidden="true" className="mt-1 shrink-0 text-ink transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+        <span className="grid size-9 shrink-0 place-items-center rounded-control border border-line-strong bg-surface text-ink">
+          <CaretDown size={18} weight="bold" aria-hidden="true" className="transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+        </span>
       </summary>
       <div className="max-w-[76ch] space-y-4 pb-10 [&_h4]:pt-3 [&_h4]:font-semibold [&_h4]:text-ink">{children}</div>
     </details>
@@ -381,7 +450,7 @@ export function Method() {
           <h2 className="headline text-[clamp(2rem,3.2vw,2.75rem)]">The full method, open to inspection.</h2>
           <p className="mt-5 max-w-[42ch]">
             This part is for readers who know options or machine learning. Everyone else can{" "}
-            <a href="#uses" className="font-medium text-accent-strong underline decoration-line-strong underline-offset-4 hover:decoration-current">skip it</a>.
+            <a href="#uses" className="font-medium text-ink underline decoration-muted/50 underline-offset-4 hover:decoration-current">skip it</a>.
           </p>
           {!run && <p className="figure-note mt-4 max-w-[42ch]"><Confirm /> marks details that still have to be checked against our code.</p>}
         </div>
@@ -495,7 +564,7 @@ export function Method() {
                   by {gain("RL agent")} per option, and the rule by {gain("Whalley-Wilmott rule, tuned")}.
                   {ruleRange && ` At ${exampleCost} the agent’s combined score is ${Math.abs(behindRule).toFixed(1)}% ${behindRule > 0 ? "higher" : "lower"} than the rule’s. The 95% range is ${change(ruleRange[0])} to ${change(ruleRange[1])}${ruleRange[0] < 0 && ruleRange[1] > 0 ? ", too close to call" : ""}.`}
                 </p>
-                <p>
+                <p className="normal-nums">
                   Corrected on 1 January 2027. The first version of this page had the rule buy all of delta on the first day, while
                   the agent could stop at the edge of its range. That put the rule at a small disadvantage. Both now start the same way.
                 </p>
@@ -545,11 +614,11 @@ export function Method() {
           </Panel>
 
           <Panel title="References" summary="The work this builds on">
-            <ul className="space-y-3 text-[0.9375rem]">
+            <ul className="normal-nums space-y-3 text-[0.9375rem]">
               {references.map((r) => (
                 <li key={r.doi}>
                   {r.text}{" "}
-                  <a href={`https://doi.org/${r.doi}`} className="break-all text-accent-strong underline decoration-line-strong underline-offset-4 hover:decoration-current">doi.org/{r.doi}</a>
+                  <a href={`https://doi.org/${r.doi}`} className="break-all text-ink underline decoration-muted/50 underline-offset-4 hover:decoration-current">doi.org/{r.doi}</a>
                 </li>
               ))}
             </ul>

@@ -12,7 +12,7 @@ export function Wordmark() {
         <rect x="12" y="2" width="4" height="19" rx="1" fill="var(--color-accent)" />
         <rect x="17.5" y="9" width="4" height="12" rx="1" fill="var(--color-ink)" />
       </svg>
-      {site.name}
+      <span data-name>{site.name}</span>
     </span>
   );
 }

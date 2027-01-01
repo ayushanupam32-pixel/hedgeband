@@ -15,7 +15,7 @@ export const dynamic = "force-static";
 
 const INK = "#0f172a";
 const MUTED = "#475569";
-const AGENT = "#2563eb";
+const AGENT = "#1e40af";
 const BASELINE = "#64748b";
 
 const { width, height } = shareImage;
@@ -50,7 +50,7 @@ export async function GET() {
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#f8fafc", fontFamily: "Geist", padding: `52px ${MARGIN}px` }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#f7f8fa", fontFamily: "Geist", padding: `52px ${MARGIN}px` }}>
         <div style={{ display: "flex", alignItems: "center", fontSize: 34, fontWeight: 600, letterSpacing: -1, color: INK }}>
           <svg width="36" height="36" viewBox="0 0 22 22" style={{ marginRight: 15 }}>
             <rect x="1" y="9" width="4" height="12" rx="1" fill={INK} />

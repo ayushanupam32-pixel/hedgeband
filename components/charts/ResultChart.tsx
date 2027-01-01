@@ -31,9 +31,9 @@ export function ResultChart({ title, unit, series }: { title: string; unit: stri
     <figure className="min-w-0">
       <figcaption>
         <h3 className="text-[0.9375rem] font-semibold leading-6 text-ink">{title}</h3>
-        <p className="text-[0.8125rem] leading-5 text-muted">{unit}</p>
+        <p className="text-[0.875rem] leading-5 text-muted">{unit}</p>
       </figcaption>
-      <ul className="mt-2 flex gap-5 text-[0.8125rem] leading-5 text-muted">
+      <ul className="mt-2 flex gap-5 text-[0.875rem] leading-5 text-muted">
         <li className="flex items-center gap-2"><LineKey color="var(--color-baseline)" />Delta hedging</li>
         <li className="flex items-center gap-2"><LineKey color="var(--color-agent)" />RL agent</li>
       </ul>

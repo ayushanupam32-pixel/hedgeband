@@ -20,7 +20,7 @@ export function HeroChart({
   return (
     <>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
-        <h2 className="text-[0.9375rem] font-semibold leading-6 text-ink">Shares held to offset one option</h2>
+        <h3 className="text-[0.9375rem] font-semibold leading-6 text-ink">Shares held to offset one option</h3>
         <ul className="flex flex-wrap gap-x-6 gap-y-1 text-[0.875rem] leading-6">
           <li className="flex items-center gap-2"><LineKey color="var(--color-baseline)" />Classic: <span className="num font-semibold text-ink">{classicTrades} trades</span></li>
           <li className="flex items-center gap-2"><LineKey color="var(--color-agent)" />{policyName}: <span className="num font-semibold text-ink">{policyTrades} trades</span></li>

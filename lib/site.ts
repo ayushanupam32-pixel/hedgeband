@@ -11,7 +11,7 @@ export const site = {
    */
   url: "https://hedgeband.vercel.app" as string | null,
   /** False asks search engines not to list the site. Anyone with the link can still open it. */
-  searchable: false as boolean,
+  searchable: true as boolean,
   links: {
     paper: "/paper.pdf" as string | null,
     code: "https://github.com/ayushanupam32-pixel/hedgeband" as string | null,

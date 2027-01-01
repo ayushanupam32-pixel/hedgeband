@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BLUE, SLATE, INK, GRID, MUTED = "#2563eb", "#64748b", "#0f172a", "#e2e8f0", "#475569"
+BLUE, SLATE, INK, GRID, MUTED = "#1e40af", "#64748b", "#0f172a", "#e2e8f0", "#475569"
 W, H, LEFT, RIGHT, TOP, BOTTOM = 860, 520, 64, 24, 92, 62
 
 
@@ -38,14 +38,14 @@ def main(source, target):
     parts += [text((LEFT + W - RIGHT) / 2, H - 14, "Trading cost per option", anchor="middle"),
               text(LEFT - 46, TOP - 14, "Hedging error per option (lower is better)")]
     textbook, informed = m["rules"][r["textbookRule"]], m["rules"][r["strongestRule"]]
-    parts += [line(textbook, SLATE, 2), line(informed, SLATE, 2, "7 5"), line(m["best"], INK, 1.5, "1.5 4"), line(m["agent"], BLUE, 2.5)]
-    parts += [dot(p, BLUE, 4.5) for p in m["agent"]] + [dot(p, INK, 4.5) for p in delta.values()]
+    parts += [line(textbook, SLATE, 2), line(informed, SLATE, 2, "7 5"), line(m["best"], MUTED, 1.5, "1.5 4"), line(m["agent"], BLUE, 2.5)]
+    parts += [dot(p, BLUE, 4.5) for p in m["agent"]] + [dot(p, MUTED, 4.5) for p in delta.values()]
     names = {"1": "Delta hedging every day", "2": "Delta hedging every 2 days", "3": "every 3 days", "5": "every 5 days"}
     for k, p in delta.items():
         last = k == "1"
         parts.append(text(X(p[0]) + (6 if last else 10), Y(p[1]) + (22 if last else 4), names[k], INK, anchor="end" if last else "start"))
     key = [("RL agent", BLUE, 2.5, ""), ("Whalley-Wilmott, textbook", SLATE, 2, ""),
-           ("Whalley-Wilmott, fully informed", SLATE, 2, "7 5"), ("Best possible", INK, 1.5, "1.5 4")]
+           ("Whalley-Wilmott, fully informed", SLATE, 2, "7 5"), ("Best possible", MUTED, 1.5, "1.5 4")]
     x = LEFT - 46
     for name, color, width, dash in key:
         parts += [f'<path d="M{x} 28h26" stroke="{color}" stroke-width="{width}"{f" stroke-dasharray={chr(34)}{dash}{chr(34)}" if dash else ""}/>',

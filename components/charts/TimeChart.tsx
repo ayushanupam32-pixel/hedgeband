@@ -44,7 +44,7 @@ export function TimeChart({
 }) {
   const [ref, width] = useWidth(initialWidth);
   const rugHeight = rug ? rug.length * 20 + 10 : 0;
-  const m = { top: 10, right: endLabels ? 46 : 12, bottom: 42 + rugHeight, left: 50 };
+  const m = { top: 10, right: endLabels ? 50 : 12, bottom: 42 + rugHeight, left: 50 };
   const w = width - m.left - m.right;
   const h = height - m.top - m.bottom;
   const x = scaleLinear({ domain: [0, days], range: [0, w] });
@@ -65,7 +65,7 @@ export function TimeChart({
             </g>
           ))}
           {reference !== undefined && (
-            <line x1={0} x2={w} y1={y(reference)} y2={y(reference)} stroke="var(--color-muted)" strokeWidth={1.5} strokeDasharray="6 4" />
+            <line x1={0} x2={w} y1={y(reference)} y2={y(reference)} stroke="var(--color-baseline-strong)" strokeWidth={1.5} strokeDasharray="6 4" />
           )}
           {active !== null && (
             <line x1={x(active)} x2={x(active)} y1={0} y2={h + rugHeight} stroke="var(--color-line-strong)" />
@@ -109,7 +109,7 @@ export function TimeChart({
           <Group top={h + rugHeight}>
             {!rug && <line x1={0} x2={w} y1={0} y2={0} stroke="var(--color-line-strong)" />}
             {xTicks.map((t, i) => (
-              <text key={t} x={x(t)} y={19} textAnchor={i === 0 ? "start" : i === 3 ? "end" : "middle"} {...axisText}>{i === 0 ? "Day 0" : t}</text>
+              <text key={t} x={x(t)} y={19} textAnchor={i === 0 ? "start" : i === 3 ? "end" : "middle"} {...axisText}>{i === 0 && w >= 200 ? "Day 0" : t}</text>
             ))}
             <text x={w / 2} y={37} textAnchor="middle" {...axisText} fontFamily="var(--font-sans)" letterSpacing="0">Trading days</text>
           </Group>

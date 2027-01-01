@@ -4,21 +4,27 @@ Tokens live in `app/globals.css`. One light theme for the whole page.
 
 ## Colour
 
-Palette B, Deep Navy. Green and red are kept for gain and loss only, and palettes A and C both use green as the accent. Blue leaves those meanings free.
+Institutional Slate and Deep Cobalt: one blue, slate greys, white panels. Cobalt means the RL agent: its lines, dots and highlights, and the primary buttons. Nothing else uses it, apart from the tall bar in the logo. Links and focus rings are ink, links with an underline. Every rule the agent is compared with is slate, told apart by line style. Green and red are kept for gain and loss only, and blue leaves those meanings free.
 
 | Token | Hex | Use | Contrast on page |
 |---|---|---|---|
-| `page` | #F8FAFC | Background | |
+| `page` | #F7F8FA | Background | |
 | `surface` | #FFFFFF | Panels, inputs | |
 | `sunken` | #F1F5F9 | Toggle track, hover, notes | |
-| `ink` | #0F172A | Headlines, values, slider | 17.1:1 |
-| `body` | #334155 | Paragraphs | 9.9:1 |
-| `muted` | #475569 | Captions, axis text | 7.2:1 |
-| `accent` / `agent` | #2563EB | Primary action, the RL agent | 4.9:1 |
-| `baseline` | #64748B | Classic delta hedging | 4.6:1 |
-| `gain`, `loss` | #059669, #DC2626 | Gain and loss only. Not used yet: no chart shows profit. `gain` is 3.6:1, so never small text | |
+| `ink` | #0F172A | Headlines, values, slider | 16.8:1 |
+| `body` | #475569 | Secondary text: paragraphs | 7.1:1 |
+| `muted` | #64748B on white panels, #475569 on grey | Captions, axis text, small notes | 4.8:1 on white |
+| `accent` / `agent` | #1E40AF | Primary action, the RL agent | 8.2:1 |
+| `accent-hover` | #1E3A8A | Hovered primary button | |
+| `baseline` | #64748B | Classic delta hedging. Lines and marks, not small text | 4.5:1 |
+| `baseline-strong` | #475569 | The best possible rule, delta hedging dots, zero lines | 7.1:1 |
+| `gain`, `loss` | #15803D, #B91C1C | Gain and loss only. Not used yet: no chart shows profit | 4.7:1, 6.1:1 |
 
-Colour follows the strategy, never its rank or whether it is highlighted. Blue and slate also stay apart for colour-blind readers (checked with a CVD simulation), and both are always named in a legend or label.
+`muted` has two values because #64748B on the grey page is 4.48:1, just under the 4.5:1 that small text needs. `.panel` sets the lighter one; `.tile` and `.bg-sunken` set the darker one again.
+
+Colour follows the strategy, never its rank or whether it is highlighted. Blue and slate also stay apart for colour-blind readers (checked with a CVD simulation), and both are always named in a legend or label. Cobalt is also darker than slate, so they differ in black and white.
+
+In the 3D scenes the band is anodised metal, not a flat fill: #1E43BB under a clear coat in `components/band/engine.ts`, lit by the same studio as the steel. On screen it averages close to #1E40AF, with blue reflections and silver along its edges. If you change the accent, change this too, then redraw the four still pictures in `public/band`.
 
 ## Type
 
@@ -34,15 +40,21 @@ Geist for text, JetBrains Mono for numbers. Both are self-hosted.
 | `figure-note` | 14px | Captions and sources |
 | `num` | JetBrains Mono, tabular | Every figure in a chart, table or readout |
 
+Digits are tabular everywhere, so a changing number never pushes its neighbours. Only headlines, the reference list and the dated correction note opt out. The simulator's day table has set column widths for the same reason.
+
 ## Space and shape
 
-Tailwind's 4px scale. Sections use `section-y` (72 to 128px). Content is at most 1240px wide. Two radii: 8px for controls, 12px for panels. Hairlines separate; the only shadow is on chart tooltips.
+Tailwind's 4px scale. Sections use `section-y` (72 to 128px). Content is at most 1240px wide. Two radii: 8px for controls, 12px for panels and the tiles inside them. The one exception is the header, a pill whose buttons are pills too. Hairlines (#E2E8F0) separate. White panels carry one almost invisible shadow (1px down, 2px soft, 4% ink). The header and chart tooltips float, so theirs is a little wider, and never heavier than 12% ink.
+
+The header floats 12px below the top edge (8px on phones), as wide as the panels, and takes no room in the page. `--bar` in `app/globals.css` is where it ends; keep anything fixed below that line. Its phone menu opens inside the same shape. Under 385px wide the logo shows without its name.
+
+`tile` holds one small result or limit inside a white panel: `page` fill, hairline, 20px padding, 12 to 16px apart. Tiles line up with the text and charts of their panel. The page itself is the same colour, so a tile never sits directly on the page.
 
 ## Charts
 
 - Agent 2.75px in blue, baseline in slate. The highlighted strategy is thicker, and the other fades.
 - Dashed means a reference line, or hedging error in the trade-off chart.
-- Hairline gridlines, 12px axis text, a unit under every title, one y axis per chart.
+- Hairline gridlines, 13px axis text, 14px legends and units, a unit under every title, one y axis per chart.
 - The simulator's axes stay fixed while the cost slider moves, so a taller line really is a bigger cost.
 - Hover, touch and arrow keys all move the crosshair. Screen readers hear the value at each day.
 - The simulator and trade-off chart have a table view.

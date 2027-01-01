@@ -42,7 +42,7 @@ const spread = (xs: number[]) => `${usd(Math.min(...xs))} and ${usd(Math.max(...
 const parameters = (sizes: number[]) => sizes.slice(1).reduce((n, b, i) => n + (sizes[i] + 1) * b, 0);
 
 // ---------------------------------------------------------------- figures
-const BLUE = "#2563eb", SLATE = "#64748b", INK = "#0f172a", LINE = "#e2e8f0";
+const BLUE = "#1e40af", SLATE = "#64748b", GRAPHITE = "#475569", LINE = "#e2e8f0";
 /** A line uses the shared xs of its plot unless it brings its own. */
 interface Line { label: string; values: number[]; xs?: number[]; color: string; width: number; dash?: string; labelDy?: number }
 interface Dot { at: CostError; color: string; label?: string; anchor?: "start" | "end"; dy?: number }
@@ -71,7 +71,7 @@ const edges = (e: Edges, color: string, width: number, dash?: string): Line[] =>
 ];
 const figure1 = plot({
   title: "Shares away from delta at which each strategy trades", xs: bands.price, w: 470, h: 205, right: 8, zero: true,
-  lines: [...edges(bands.best, INK, 1, "1.5 2.5"), ...edges(bands.rule, SLATE, 1.5, "5 3"), ...edges(bands.agent, BLUE, 2)],
+  lines: [...edges(bands.best, GRAPHITE, 1, "1.5 2.5"), ...edges(bands.rule, SLATE, 1.5, "5 3"), ...edges(bands.agent, BLUE, 2)],
   x: (v) => `$${v}`, y: (v) => String(v), xTicks: [85, 90, 95, 100, 105, 110, 115], yTicks: [-8, -4, 0, 4, 8], xLabel: "Stock price",
 });
 const byLevel = (title: string, lines: Line[], costs: number[], top: number) => plot({
@@ -96,10 +96,10 @@ const curve = (c: CostError[], color: string, width: number, dash?: string): Lin
 };
 const figure3 = plot({
   title: "Hedging error at each level of trading cost", xs: xRange, w: 470, h: 232, right: 12,
-  lines: [curve(hard.textbook, SLATE, 1.5), curve(hard.informed, SLATE, 1.5, "5 3"), curve(hard.best, INK, 1, "1.5 2.5"), curve(hard.agent, BLUE, 2)],
+  lines: [curve(hard.textbook, SLATE, 1.5), curve(hard.informed, SLATE, 1.5, "5 3"), curve(hard.best, GRAPHITE, 1, "1.5 2.5"), curve(hard.agent, BLUE, 2)],
   dots: [
     ...hard.agent.map((at) => ({ at, color: BLUE })),
-    ...hard.delta.map(({ everyDays: n, at }): Dot => ({ at, color: INK, label: n === 1 ? "Delta, every day" : `Delta, every ${n} days`, ...(n === 1 && { anchor: "end", dy: 12 }) })),
+    ...hard.delta.map(({ everyDays: n, at }): Dot => ({ at, color: GRAPHITE, label: n === 1 ? "Delta, every day" : `Delta, every ${n} days`, ...(n === 1 && { anchor: "end", dy: 12 }) })),
   ],
   x: (v) => `$${v}`, y: (v) => `$${v}`, xTicks: [30, 35, 40, 45, 50, 55, 60, 65], yTicks: [115, 125, 135, 145, 155, 165, 175], xLabel: "Trading cost per option",
 });
@@ -158,15 +158,16 @@ const body = `
 </header>
 
 <section class="abstract"><h2>Abstract</h2>
-<p>Hedging an option means trading its underlying stock again and again, and every trade costs money. We train a small
-reinforcement learning agent to choose how far a hedge may drift before it is worth correcting. On ${int(sim.averagePaths)} simulated
-price paths it had not seen, with a cost of ${pct(ex)} per trade, the agent pays ${change(s[AGENT].cost, s[DELTA].cost).slice(1)} less in trading costs than daily
-delta hedging and accepts ${change(s[AGENT].error, s[DELTA].error).slice(1)} more hedging error. The sum of the two falls by ${change(s[AGENT].score, s[DELTA].score).slice(1)}. We then apply the same agent, without retraining, to
-${int(real.options)} options on real S&amp;P 500 prices from ${years(real.firstStart)} to ${years(real.lastPrice)}, under rules fixed before the data was opened. The sum falls
-by ${change(r[AGENT].score, r[DELTA].score).slice(1)} (95% range ${real.ranges[DELTA].score.map((x) => Math.abs(x)).sort((a, b) => a - b).join("% to ")}%). Most of this gain does not need machine learning: a tuned closed-form rule performs about as
-well in both tests, and the agent’s average score is within ${(100 * (s[AGENT].averageScore / s[BEST].averageScore - 1)).toFixed(1)}% of the best possible policy in simulation. A second agent, trained where
-volatility changes and prices jump, has ${Math.abs(home.textbook.average).toFixed(0)}% less hedging error than the textbook rule at the same cost. It ties with a rule that is given the settings of that market, and it
-does badly in a calm one. These comparisons show how much such an agent can add, and where.</p></section>
+<p>Hedging an option means trading its underlying stock again and again, and every trade costs money. We train small
+reinforcement learning agents to choose how far a hedge may drift before it is worth correcting. Our main result is for a simulated
+market in which volatility changes and prices jump. On ${int(hard.paths)} paths it had not seen, the agent has ${Math.abs(home.textbook.average).toFixed(0)}% less hedging error than
+the textbook Whalley-Wilmott rule at the same trading cost, and it ties with a rule that is given the settings of that market (${shift(home.informed.average)},
+95% range ${within(home.informed)}). The gain depends on the market. In a calm one the agent’s error is ${Math.floor(calm.textbook.average)}% higher than that of the textbook rule, and on
+${int(real.options)} options on real S&amp;P 500 prices from ${years(real.firstStart)} to ${years(real.lastPrice)} there is no clear winner between the two. A first agent, trained with steady
+volatility, is compared with daily delta hedging at a cost of ${pct(ex)} per trade. On ${int(sim.averagePaths)} unseen paths it
+pays ${change(s[AGENT].cost, s[DELTA].cost).slice(1)} less in trading costs and accepts ${change(s[AGENT].error, s[DELTA].error).slice(1)} more hedging error, so the sum falls by ${change(s[AGENT].score, s[DELTA].score).slice(1)}. On the same real prices, without
+retraining, the sum falls by ${change(r[AGENT].score, r[DELTA].score).slice(1)} (95% range ${real.ranges[DELTA].score.map((x) => Math.abs(x)).sort((a, b) => a - b).join("% to ")}%). Most of this gain does not need machine learning: a tuned closed-form rule performs about as
+well in both tests, and the agent’s average score is within ${(100 * (s[AGENT].averageScore / s[BEST].averageScore - 1)).toFixed(1)}% of the best possible policy in simulation.</p></section>
 
 <h2>1. Introduction</h2>
 <p>A bank or fund that sells a call option can offset its risk by holding some of the underlying stock. The classic recipe, due to
@@ -244,7 +245,7 @@ combined score by ${change(s[AGENT].score, s[DELTA].score)} (${range(run.ranges.
 At ${pct(ex)} per trade the agent’s combined score is ${Math.abs(ruleGap).toFixed(1)}% ${ruleGap > 0 ? "higher" : "lower"} than the rule’s (95% range ${range(run.ruleRanges.score)})${undecided(run.ruleRanges.score) ? ", which is too close to call" : ""}.</p>
 <p>Figure 1 shows what was learned. Near the strike, the agent’s range resembles the best possible one. At higher prices the agent accepts holding more shares than the best policy would.</p>
 <figure><div>${figure1}</div>
-${key([["RL agent", BLUE, 2], ["Whalley-Wilmott rule", SLATE, 1.5, "5 3"], ["Best possible policy", INK, 1, "1.5 2.5"]])}
+${key([["RL agent", BLUE, 2], ["Whalley-Wilmott rule", SLATE, 1.5, "5 3"], ["Best possible policy", GRAPHITE, 1, "1.5 2.5"]])}
 <figcaption><b>Figure 1.</b> The range in which each strategy waits, on day ${bands.day} of ${bands.days} at ${pct(bands.cost)} per trade. It waits while the holding is between its two lines. Shares are per option on ${sim.contractSize} shares, and holdings stay between 0 and ${sim.contractSize}.</figcaption></figure>
 ${table(2, `Combined score in markets that differ from training, ${pct(ex)} per trade. Every strategy still assumes ${pct(sim.option.volatility, 0)} volatility.`,
   ["Market", "Delta hedging, daily", "Tuned rule", "RL agent"], run.markets.map((x) => [x.market, usd(x.classic), usd(x.rule), usd(x.agent)]))}
@@ -285,7 +286,7 @@ five seeds for ${hardConfig.iterations} iterations of ${int(hardConfig.episodes)
 <p>At ${hard.kappas.length} values of ${m(String.raw`\kappa`)}, from ${hard.kappas[0]} to ${hard.kappas[hard.kappas.length - 1]}, we compare the agent’s error with that of each rule at the same trading cost, and report the average difference.</p>
 <h3>8.2 Findings</h3>
 <figure><div>${figure3}</div>
-${key([["RL agent", BLUE, 2], ["Textbook rule", SLATE, 1.5], ["Informed rule", SLATE, 1.5, "5 3"], ["Best possible rule", INK, 1, "1.5 2.5"]])}
+${key([["RL agent", BLUE, 2], ["Textbook rule", SLATE, 1.5], ["Informed rule", SLATE, 1.5, "5 3"], ["Best possible rule", GRAPHITE, 1, "1.5 2.5"]])}
 <figcaption><b>Figure 3.</b> Trading cost against hedging error on ${int(hard.paths)} unseen paths with changing volatility and jumps, ${pct(hard.cost)} per trade. Lower and further left is better. The axes do not start at zero.</figcaption></figure>
 ${table(5, "Change in the agent’s hedging error at the same trading cost, with 95% ranges. Negative is better for the agent.",
   ["Market", "Textbook rule", "Updated daily", "Informed rule"],
@@ -344,7 +345,7 @@ thead th { border-top: .8pt solid #0f172a; border-bottom: .5pt solid #0f172a; pa
 tbody th, tbody td { padding: .75mm 0 .75mm 3mm; font-weight: 400; } td small { font-size: 7.6pt; color: #475569; } tbody tr:last-child > * { border-bottom: .8pt solid #0f172a; padding-bottom: 1.2mm; }
 th:first-child { text-align: left; padding-left: 0; } tr.s > * { font-weight: 700; }
 figure { margin: 4mm 0 5mm; break-inside: avoid; } figure svg { width: 100%; height: auto; display: block; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
-svg text { font: 7.4px "STIX Two Text", "Times New Roman", serif; fill: #334155; } svg .t { font-weight: 600; font-size: 8.2px; fill: #0f172a; }
+svg text { font: 7.4px "STIX Two Text", "Times New Roman", serif; fill: #475569; } svg .t { font-weight: 600; font-size: 8.2px; fill: #0f172a; }
 .key { display: flex; gap: 6mm; justify-content: center; margin: 1mm 0 1.5mm; font-size: 8.8pt; } .key span { display: inline-flex; align-items: center; gap: 1.8mm; } .key svg { width: 26px; }
 .refs { font-size: 9.2pt; line-height: 1.38; text-align: left; hyphens: none; } .refs p { padding-left: 5mm; text-indent: -5mm; margin-bottom: 1.2mm; overflow-wrap: anywhere; }
 </style></head><body>${body}</body></html>`;

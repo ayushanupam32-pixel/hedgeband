@@ -102,7 +102,7 @@ export function TradeoffChart({ points, size }: { points: TradeoffPoint[]; size:
       </div>
 
       <details className="group lg:col-span-2">
-        <summary className="inline-flex min-h-11 items-center font-medium text-accent-strong underline decoration-line-strong underline-offset-4 hover:decoration-current">
+        <summary className="inline-flex min-h-11 items-center font-medium text-ink underline decoration-muted/50 underline-offset-4 hover:decoration-current">
           <span className="group-open:hidden">Show the numbers as a table</span>
           <span className="hidden group-open:inline">Hide the table</span>
         </summary>

@@ -107,7 +107,7 @@ export function Tooltip({
     <div
       ref={ref}
       aria-hidden="true"
-      className="pointer-events-none absolute left-0 z-10 rounded-control border border-line-strong bg-surface px-3 py-2 text-[0.8125rem] leading-5 shadow-[0_6px_20px_-8px_rgb(15_23_42/0.28)]"
+      className="pointer-events-none absolute left-0 z-10 rounded-control border border-line-strong bg-surface px-3 py-2 text-[0.875rem] leading-5 shadow-[0_4px_14px_-6px_rgb(15_23_42/0.12)]"
       style={{ top }}
     >
       <p className="whitespace-nowrap text-muted">{title}</p>
@@ -126,10 +126,10 @@ export function ChartTitle({ children, unit }: { children: ReactNode; unit: stri
   return (
     <div className="mb-1">
       <h3 className="text-[0.9375rem] font-semibold leading-6 text-ink">{children}</h3>
-      <p className="text-[0.8125rem] leading-5 text-muted">{unit}</p>
+      <p className="text-[0.875rem] leading-5 text-muted">{unit}</p>
     </div>
   );
 }
 
 /** Shared axis text style: size and ink never change between charts. */
-export const axisText = { fontSize: 12, fill: "var(--color-muted)", fontFamily: "var(--font-mono)", letterSpacing: "-0.02em" } as const;
+export const axisText = { fontSize: 13, fill: "var(--color-muted)", fontFamily: "var(--font-mono)", letterSpacing: "-0.02em" } as const;

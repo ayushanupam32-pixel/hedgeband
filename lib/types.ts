@@ -130,3 +130,11 @@ export interface TradeoffData {
   averagePaths: number;
   points: TradeoffPoint[];
 }
+
+/** The agent's range on each day of the example path. Written by model/band_path.py. */
+export interface BandData {
+  /** Cost per trade the range was read at */
+  cost: number;
+  low: number[];
+  high: number[];
+}

@@ -1,7 +1,7 @@
 import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { HarderTest, MarketTest, RunInfo, SimulationData, TradeoffData } from "./types.ts";
+import type { BandData, HarderTest, MarketTest, RunInfo, SimulationData, TradeoffData } from "./types.ts";
 
 const read = <T,>(file: string) => JSON.parse(readFileSync(join(process.cwd(), "public/data", file), "utf8")) as T;
 
@@ -20,3 +20,6 @@ export const exampleLevel = simulation.costLevels.reduce(
   (best, c, i, all) => (Math.abs(c - 0.002) < Math.abs(all[best] - 0.002) ? i : best),
   0,
 );
+
+/** The agent's daily range on the example path, for the 3D scenes. */
+export const band = read<BandData>("band.json");

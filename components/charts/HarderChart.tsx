@@ -40,21 +40,23 @@ export function HarderChart({ title, unit, agent, textbook, informed, best, delt
     { id: "agent", label: "RL agent", color: "var(--color-agent)", stroke: 2.75, dash: undefined, key: false, curve: agent, points: agent },
     { id: "textbook", label: "Textbook rule", color: "var(--color-baseline)", stroke: 2, dash: undefined, key: false, curve: textbook, points: inside(textbook) },
     { id: "informed", label: "Informed rule", color: "var(--color-baseline)", stroke: 2, dash: "6 5", key: true, curve: informed, points: inside(informed) },
-    { id: "best", label: "Best possible", color: "var(--color-ink)", stroke: 2, dash: "0.5 5", key: "0.5 4.5", curve: best, points: inside(best) },
+    { id: "best", label: "Best possible", color: "var(--color-baseline-strong)", stroke: 2, dash: "0.5 5", key: "0.5 4.5", curve: best, points: inside(best) },
   ];
   const rows = agent.map(([cost, error]) => ({
     cost,
     errors: lines.map((l) => (l.id === "agent" ? error : errorAt(l.curve, cost))),
   }));
   const last = agent.length - 1;
+  // Daily delta hedging sits at the right edge. Its label goes to the left, or below where the textbook rule ends too close by.
+  const beside = width >= 760;
 
   return (
     <figure className="min-w-0">
       <figcaption><ChartTitle unit={unit}>{title}</ChartTitle></figcaption>
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] leading-5 text-muted">
+      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.875rem] leading-5 text-muted">
         {lines.map((l) => <li key={l.id} className="flex items-center gap-2"><LineKey color={l.color} dashed={l.key} />{l.label}</li>)}
         <li className="flex items-center gap-2">
-          <svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4.5" fill="var(--color-ink)" /></svg>Delta hedging
+          <svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4.5" fill="var(--color-baseline-strong)" /></svg>Delta hedging
         </li>
       </ul>
       <div ref={ref} className="relative mt-3 overflow-hidden" style={{ height }}>
@@ -78,11 +80,11 @@ export function HarderChart({ title, unit, agent, textbook, informed, best, delt
               <circle key={c} cx={x(c)} cy={y(e)} r={i === active ? 6 : 4.5} fill="var(--color-agent)" stroke="var(--color-surface)" strokeWidth={2} />
             ))}
             {delta.map(({ everyDays, at: [c, e] }) => {
-              const edge = everyDays === 1;
+              const edge = everyDays === 1, below = edge && !beside;
               return (
                 <g key={everyDays}>
-                  <circle cx={x(c)} cy={y(e)} r={4.5} fill="var(--color-ink)" stroke="var(--color-surface)" strokeWidth={2} />
-                  <text x={x(c) + (edge ? 5 : 11)} y={y(e) + (edge ? 20 : 0)} dy={edge ? 0 : "0.32em"} textAnchor={edge ? "end" : "start"} {...axisText} fontFamily="var(--font-sans)" letterSpacing="0" stroke="var(--color-surface)" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke">
+                  <circle cx={x(c)} cy={y(e)} r={4.5} fill="var(--color-baseline-strong)" stroke="var(--color-surface)" strokeWidth={2} />
+                  <text x={x(c) + (below ? 4.5 : edge ? -14 : 12)} y={y(e) + (below ? 27 : 0)} dy={below ? 0 : "0.32em"} textAnchor={edge ? "end" : "start"} {...axisText} fontFamily="var(--font-sans)" letterSpacing="0" stroke="var(--color-surface)" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke">
                     {edge ? "Every day" : `Every ${everyDays} days`}
                   </text>
                 </g>
@@ -113,7 +115,7 @@ export function HarderChart({ title, unit, agent, textbook, informed, best, delt
         />
       </div>
       <details className="group">
-        <summary className="inline-flex min-h-11 items-center font-medium text-accent-strong underline decoration-line-strong underline-offset-4 hover:decoration-current">
+        <summary className="inline-flex min-h-11 items-center font-medium text-ink underline decoration-muted/50 underline-offset-4 hover:decoration-current">
           <span className="group-open:hidden">Show the numbers as a table</span>
           <span className="hidden group-open:inline">Hide the table</span>
         </summary>

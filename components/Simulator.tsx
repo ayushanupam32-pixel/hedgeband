@@ -54,20 +54,21 @@ export function Simulator() {
 
 function Loading() {
   return (
-    <div className="p-4 md:p-8" role="status">
+    // As tall as the loaded simulator, so links to the sections below it land in the right place.
+    <div className="min-h-[2300px] p-4 sm:min-h-[2200px] md:min-h-[1830px] md:p-8 lg:min-h-[1134px] xl:min-h-[1111px] noscript:min-h-0" role="status">
       <span className="sr-only">Loading the simulator</span>
-      <div className="grid gap-6 lg:grid-cols-[1fr_1fr_auto]">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
         <div className="skeleton h-24" />
         <div className="skeleton h-24" />
-        <div className="skeleton h-12 lg:w-44" />
+        <div className="skeleton h-12 md:col-span-2 lg:col-span-1 lg:w-44" />
       </div>
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="grid gap-8 md:grid-cols-2">
-          <div className="skeleton h-80 md:col-span-2" />
-          <div className="skeleton h-72" />
-          <div className="skeleton h-72" />
+      <div className="mt-16 grid gap-8 lg:grid-cols-[minmax(0,1fr)_276px] lg:gap-16">
+        <div className="grid content-start gap-8 md:grid-cols-2">
+          <div className="skeleton h-96 md:col-span-2" />
+          <div className="skeleton h-[19rem]" />
+          <div className="skeleton h-[19rem]" />
         </div>
-        <div className="skeleton h-96" />
+        <div className="skeleton h-[36rem]" />
       </div>
     </div>
   );
@@ -175,7 +176,7 @@ function Loaded({ data }: { data: SimulationData }) {
             {(["classic", "policy"] as const).map((s) => (
               <label
                 key={s}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-[6px] border border-transparent px-2 py-1.5 text-center text-[0.9375rem] leading-5 text-muted transition-colors hover:text-ink has-checked:border-line-strong has-checked:bg-surface has-checked:font-medium has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-[6px] border border-transparent px-2 py-1.5 text-center text-[0.9375rem] leading-5 text-muted transition-colors hover:text-ink has-checked:border-line-strong has-checked:bg-surface has-checked:font-medium has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
               >
                 <input type="radio" name="strategy" className="sr-only" checked={focus === s} onChange={() => setFocus(s)} />
                 <LineKey color={s === "classic" ? BASELINE : AGENT} />
@@ -217,7 +218,7 @@ function Loaded({ data }: { data: SimulationData }) {
               }))}
             />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 md:row-span-2 md:grid md:grid-rows-subgrid md:gap-y-0">
             <ChartTitle unit="Running total, US dollars">Trading cost so far</ChartTitle>
             <TimeChart
               label="Trading cost so far, by day"
@@ -232,7 +233,7 @@ function Loaded({ data }: { data: SimulationData }) {
               endLabels
             />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 md:row-span-2 md:grid md:grid-rows-subgrid md:gap-y-0">
             <ChartTitle unit="US dollars. Dashed line: perfectly hedged.">Hedging error</ChartTitle>
             <TimeChart
               label="Hedging error by day"
@@ -279,12 +280,14 @@ function Loaded({ data }: { data: SimulationData }) {
           costs. Averages use its standard deviation at expiry. The combined score adds cost and error with equal weight.
         </p>
         <details className="group mt-3">
-          <summary className="inline-flex min-h-11 items-center font-medium text-accent-strong underline decoration-line-strong underline-offset-4 hover:decoration-current">
+          <summary className="inline-flex min-h-11 items-center font-medium text-ink underline decoration-muted/50 underline-offset-4 hover:decoration-current">
             <span className="group-open:hidden">Show this path as a table</span>
             <span className="hidden group-open:inline">Hide the table</span>
           </summary>
           <div className="mt-3 max-h-96 overflow-auto rounded-control border border-line" tabIndex={0} role="region" aria-label="Day by day values">
-            <table className="w-full min-w-[560px] text-right text-sm">
+            <table className="w-full min-w-[560px] table-fixed text-right text-sm">
+              {/* Set widths, so the columns hold still while the cost changes. */}
+              <colgroup>{[8.34, 16.75, 17.57, 19.4, 18.05, 19.89].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
               <thead className="sticky top-0 bg-sunken text-ink">
                 <tr>
                   {["Day", "Stock price", "Classic cost", `${policy.short} cost`, "Classic error", `${policy.short} error`].map((h) => (
@@ -332,7 +335,7 @@ function Scores({
     <table className="w-full">
       <caption className="mb-2 text-left text-[0.9375rem] font-semibold text-ink">{title}</caption>
       <thead>
-        <tr className="align-bottom text-[0.8125rem] leading-4 text-muted">
+        <tr className="align-bottom text-[0.875rem] leading-4 text-muted">
           <th scope="col" className="pb-2"><span className="sr-only">Measure</span></th>
           {(["classic", "policy"] as const).map((s) => (
             <th key={s} scope="col" className="w-[5.25rem] pb-2 pl-2 text-right font-medium">
@@ -369,5 +372,5 @@ function Verdict({ averages, name, cost, size }: { averages: Record<Strategy, St
         } ${dollars(Math.abs(added))} ${added >= 0 ? "more error" : "of error"}. At ${percent(cost)} per trade, ${
           gap === 0 ? "the two are level" : gap > 0 ? "it comes out ahead" : "classic hedging comes out ahead"
         }.`;
-  return <p aria-live="polite" className="mt-4 rounded-control bg-sunken px-4 py-3 text-[0.9375rem] leading-6 text-ink">{text}</p>;
+  return <p aria-live="polite" className="mt-4 min-h-24 rounded-control sm:min-h-[4.5rem] lg:min-h-[7.5rem] bg-sunken px-4 py-3 text-[0.9375rem] leading-6 text-ink">{text}</p>;
 }
