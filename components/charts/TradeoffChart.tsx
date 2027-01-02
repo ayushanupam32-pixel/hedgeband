@@ -7,7 +7,7 @@ import { LinePath } from "@visx/shape";
 import { useState, type CSSProperties, type PointerEvent } from "react";
 import { dollars } from "@/lib/format";
 import type { TradeoffPoint } from "@/lib/types";
-import { axisText, LineKey, useWidth } from "./kit";
+import { LineKey, useWidth, YAxis } from "./kit";
 
 /** Cost, error and their sum for classic hedging, from eight times a day to monthly. */
 export function TradeoffChart({ points, size }: { points: TradeoffPoint[]; size: number }) {
@@ -46,13 +46,8 @@ export function TradeoffChart({ points, size }: { points: TradeoffPoint[]; size:
         <div ref={ref} className="relative overflow-hidden" style={{ height }}>
           <svg width={width} height={height} aria-hidden="true" className="block">
             <Group left={m.left} top={m.top}>
-              {y.ticks(5).map((t) => (
-                <g key={t}>
-                  <line x1={0} x2={w} y1={y(t)} y2={y(t)} stroke="var(--color-line)" />
-                  <text x={-10} y={y(t)} dy="0.32em" textAnchor="end" {...axisText}>{dollars(t)}</text>
-                </g>
-              ))}
-              <line x1={x(at)} x2={x(at)} y1={0} y2={h + 12} stroke="var(--color-ink)" />
+              <YAxis ticks={y.ticks(5)} y={y} width={w} format={dollars} />
+              <line x1={x(at)} x2={x(at)} y1={0} y2={h + 12} stroke="var(--color-ink)" shapeRendering="crispEdges" />
               {lines.map((l) => (
                 <LinePath key={l.id} data={rows} x={(_, i) => x(i)} y={(r) => y(r[l.id])} curve={curveMonotoneX} stroke={l.color} strokeWidth={l.stroke} strokeDasharray={l.dash} strokeLinecap="round" />
               ))}

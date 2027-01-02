@@ -6,7 +6,7 @@ import { LinePath } from "@visx/shape";
 import { useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dollars } from "@/lib/format";
-import { axisText, HoverLayer, Tooltip, useWidth } from "./kit";
+import { axisName, Baseline, Crosshair, HoverLayer, Tooltip, useWidth, XTick, YAxis } from "./kit";
 
 /**
  * Scrolling plays the option's life one day at a time: the price moves, the classic
@@ -87,16 +87,11 @@ export function CostTape({ prices, fees, paid, total, trades }: {
                 <clipPath id="tape"><rect ref={clip} x={-6} y={-12} width={w + 20} height={height} /></clipPath>
               </defs>
               <Group left={m.left} top={m.top}>
-                {y.ticks(4).map((t) => (
-                  <g key={t}>
-                    <line x1={0} x2={w} y1={y(t)} y2={y(t)} stroke="var(--color-line)" />
-                    <text x={-10} y={y(t)} dy="0.32em" textAnchor="end" {...axisText}>{dollars(t)}</text>
-                  </g>
-                ))}
-                <text x={0} y={-18} {...axisText} fontFamily="var(--font-sans)" letterSpacing="0">Stock price, US dollars</text>
-                <text x={0} y={barsTop - 12} {...axisText} fontFamily="var(--font-sans)" letterSpacing="0">Each bar is one trade. Taller bars cost more.</text>
-                <line x1={0} x2={w} y1={barsTop + barsH} y2={barsTop + barsH} stroke="var(--color-line-strong)" />
-                {active !== null && <line x1={x(active)} x2={x(active)} y1={0} y2={barsTop + barsH} stroke="var(--color-line-strong)" />}
+                <YAxis ticks={y.ticks(4)} y={y} width={w} format={dollars} />
+                <text x={0} y={-18} {...axisName}>Stock price, US dollars</text>
+                <text x={0} y={barsTop - 12} {...axisName}>Each bar is one trade. Taller bars cost more.</text>
+                <Baseline y={barsTop + barsH} width={w} />
+                {active !== null && <Crosshair x={x(active)} height={barsTop + barsH} />}
                 <g clipPath="url(#tape)">
                   <LinePath<number> data={prices} x={(_, i) => x(i)} y={(v) => y(v)} stroke="var(--color-ink)" strokeWidth={2} strokeLinejoin="round" />
                   {fees.map((f, i) => {
@@ -106,9 +101,9 @@ export function CostTape({ prices, fees, paid, total, trades }: {
                   })}
                   {active !== null && <circle cx={x(active)} cy={y(prices[active])} r={4.5} fill="var(--color-ink)" stroke="var(--color-page)" strokeWidth={2} />}
                 </g>
-                <line ref={head} x1={0} x2={0} y1={0} y2={barsTop + barsH} stroke="var(--color-ink)" strokeWidth={1} opacity={0} />
+                <line ref={head} x1={0} x2={0} y1={0} y2={barsTop + barsH} stroke="var(--color-ink)" strokeWidth={1} shapeRendering="crispEdges" opacity={0} />
                 {[0, 21, 42, 63].filter((t) => t <= days).map((t) => (
-                  <text key={t} x={x(t)} y={barsTop + barsH + 20} textAnchor={t === 0 ? "start" : t === days ? "end" : "middle"} {...axisText}>{t === 0 ? "Day 0" : t}</text>
+                  <XTick key={t} x={x(t)} y={barsTop + barsH} anchor={t === 0 ? "start" : t === days ? "end" : "middle"}>{t === 0 ? "Day 0" : t}</XTick>
                 ))}
               </Group>
             </svg>

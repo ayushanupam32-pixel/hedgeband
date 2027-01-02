@@ -4,7 +4,7 @@ import { Group } from "@visx/group";
 import { scaleLinear } from "@visx/scale";
 import { useState } from "react";
 import { percent } from "@/lib/format";
-import { axisText, HoverLayer, LineKey, Tooltip, useWidth } from "./kit";
+import { axisName, Baseline, HoverLayer, LineKey, Tooltip, useWidth, XTick, YAxis } from "./kit";
 
 /** Average number of trades at each cost level. Classic hedging never changes, so it is a line. */
 export function TradesByCost({ levels, policy, classic, policyName }: { levels: number[]; policy: number[]; classic: number; policyName: string }) {
@@ -27,12 +27,7 @@ export function TradesByCost({ levels, policy, classic, policyName }: { levels: 
       <div ref={ref} className="relative overflow-hidden" style={{ height }}>
         <svg width={width} height={height} aria-hidden="true" className="block">
           <Group left={m.left} top={m.top}>
-            {y.ticks(4).map((t) => (
-              <g key={t}>
-                <line x1={0} x2={w} y1={y(t)} y2={y(t)} stroke="var(--color-line)" />
-                <text x={-10} y={y(t)} dy="0.32em" textAnchor="end" {...axisText}>{t}</text>
-              </g>
-            ))}
+            <YAxis ticks={y.ticks(4)} y={y} width={w} format={String} />
             {policy.map((v, i) => {
               const top = y(v);
               const r = 4;
@@ -47,11 +42,11 @@ export function TradesByCost({ levels, policy, classic, policyName }: { levels: 
               );
             })}
             <line x1={0} x2={w} y1={y(classic)} y2={y(classic)} stroke="var(--color-baseline)" strokeWidth={2} strokeDasharray="6 4" />
-            <line x1={0} x2={w} y1={h} y2={h} stroke="var(--color-line-strong)" />
+            <Baseline y={h} width={w} />
             {levels.map((c, i) => (i % (width < 480 ? 5 : 2) === 0) && (
-              <text key={c} x={mid(i)} y={h + 19} textAnchor="middle" {...axisText}>{percent(c)}</text>
+              <XTick key={c} x={mid(i)} y={h}>{percent(c)}</XTick>
             ))}
-            <text x={w / 2} y={h + 38} textAnchor="middle" {...axisText} fontFamily="var(--font-sans)" letterSpacing="0">Cost per trade</text>
+            <text x={w / 2} y={h + 38} textAnchor="middle" {...axisName}>Cost per trade</text>
           </Group>
         </svg>
         {active !== null && (

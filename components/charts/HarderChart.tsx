@@ -6,7 +6,7 @@ import { LinePath } from "@visx/shape";
 import { useState } from "react";
 import { dollars } from "@/lib/format";
 import type { CostError, HarderTest } from "@/lib/types";
-import { axisText, ChartTitle, HoverLayer, LineKey, Tooltip, useWidth } from "./kit";
+import { axisName, ChartTitle, Crosshair, HoverLayer, LineKey, Tooltip, useWidth, XTick, YAxis } from "./kit";
 
 /** Error of a rule at a given trading cost, read off its curve. Null where the rule never trades that little or that much. */
 function errorAt(points: CostError[], cost: number): number | null {
@@ -62,17 +62,10 @@ export function HarderChart({ title, unit, agent, textbook, informed, best, delt
       <div ref={ref} className="relative mt-3 overflow-hidden" style={{ height }}>
         <svg width={width} height={height} aria-hidden="true" className="block">
           <Group left={m.left} top={m.top}>
-            {y.ticks(6).map((t) => (
-              <g key={t}>
-                <line x1={0} x2={w} y1={y(t)} y2={y(t)} stroke="var(--color-line)" />
-                <text x={-10} y={y(t)} dy="0.32em" textAnchor="end" {...axisText}>{dollars(t)}</text>
-              </g>
-            ))}
-            {x.ticks(width < 520 ? 4 : 7).map((t) => (
-              <text key={t} x={x(t)} y={h + 20} textAnchor="middle" {...axisText}>{dollars(t)}</text>
-            ))}
-            <text x={w / 2} y={h + 39} textAnchor="middle" {...axisText} fontFamily="var(--font-sans)" letterSpacing="0">Trading cost per option</text>
-            {active !== null && <line x1={x(agent[active][0])} x2={x(agent[active][0])} y1={0} y2={h} stroke="var(--color-line-strong)" />}
+            <YAxis ticks={y.ticks(6)} y={y} width={w} format={dollars} />
+            {x.ticks(width < 520 ? 4 : 7).map((t) => <XTick key={t} x={x(t)} y={h}>{dollars(t)}</XTick>)}
+            <text x={w / 2} y={h + 39} textAnchor="middle" {...axisName}>Trading cost per option</text>
+            {active !== null && <Crosshair x={x(agent[active][0])} height={h} />}
             {lines.toReversed().map((l) => (
               <LinePath<CostError> key={l.id} data={l.points} x={([c]) => x(c)} y={([, e]) => y(e)} stroke={l.color} strokeWidth={l.stroke} strokeDasharray={l.dash} strokeLinejoin="round" strokeLinecap="round" {...(l.id === "agent" && { pathLength: 1, className: "draw" })} />
             ))}
@@ -84,7 +77,7 @@ export function HarderChart({ title, unit, agent, textbook, informed, best, delt
               return (
                 <g key={everyDays}>
                   <circle cx={x(c)} cy={y(e)} r={4.5} fill="var(--color-baseline-strong)" stroke="var(--color-surface)" strokeWidth={2} />
-                  <text x={x(c) + (below ? 4.5 : edge ? -14 : 12)} y={y(e) + (below ? 27 : 0)} dy={below ? 0 : "0.32em"} textAnchor={edge ? "end" : "start"} {...axisText} fontFamily="var(--font-sans)" letterSpacing="0" stroke="var(--color-surface)" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke">
+                  <text x={x(c) + (below ? 4.5 : edge ? -14 : 12)} y={y(e) + (below ? 27 : 0)} dy={below ? 0 : "0.32em"} textAnchor={edge ? "end" : "start"} {...axisName} stroke="var(--color-surface)" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke">
                     {edge ? "Every day" : `Every ${everyDays} days`}
                   </text>
                 </g>
@@ -96,10 +89,10 @@ export function HarderChart({ title, unit, agent, textbook, informed, best, delt
           <Tooltip
             x={m.left + x(agent[active][0])}
             width={width}
-            title={`Error at ${dollars(agent[active][0])} of trading cost`}
+            title={`Error at ${dollars(agent[active][0], 1)} of trading cost`}
             rows={lines.flatMap((l, k) => {
               const e = rows[active].errors[k];
-              return e === null ? [] : [{ label: l.label, value: dollars(e), color: l.color, dashed: l.key }];
+              return e === null ? [] : [{ label: l.label, value: dollars(e, 1), color: l.color, dashed: l.key }];
             })}
           />
         )}
@@ -111,7 +104,7 @@ export function HarderChart({ title, unit, agent, textbook, informed, best, delt
           toX={(i) => x(agent[i][0])}
           rest={Math.floor(last / 2)}
           label={title}
-          describe={(i) => `Trading cost ${dollars(agent[i][0])}. Hedging error: ${lines.map((l, k) => `${l.label} ${rows[i].errors[k] === null ? "not available" : dollars(rows[i].errors[k]!)}`).join(", ")}`}
+          describe={(i) => `Trading cost ${dollars(agent[i][0], 1)}. Hedging error: ${lines.map((l, k) => `${l.label} ${rows[i].errors[k] === null ? "not available" : dollars(rows[i].errors[k]!, 1)}`).join(", ")}`}
         />
       </div>
       <details className="group">

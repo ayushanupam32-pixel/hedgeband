@@ -4,7 +4,7 @@ import { curveLinear, curveStepAfter } from "@visx/curve";
 import { Group } from "@visx/group";
 import { scaleLinear } from "@visx/scale";
 import { LinePath } from "@visx/shape";
-import { axisText, HoverLayer, Tooltip, useWidth } from "./kit";
+import { axisName, axisText, Baseline, Crosshair, HoverLayer, Tooltip, useWidth, XTick, YAxis } from "./kit";
 
 export interface TimeSeries {
   id: string;
@@ -15,11 +15,11 @@ export interface TimeSeries {
   step?: boolean;
 }
 
-const WEIGHT = { strong: [2.75, 1], normal: [2, 1], quiet: [1.5, 0.6] } as const;
+const WEIGHT = { strong: [2.75, 1], normal: [2, 1], quiet: [1.5, 0.85] } as const;
 
 /** Line chart over trading days, with crosshair, tooltip and optional trade marks. */
 export function TimeChart({
-  series, days, height, domain, format, active, onActive, label, reference, rug, dots, endLabels = false,
+  series, days, height, domain, format, precise = format, active, onActive, label, reference, rug, dots, endLabels = false,
   initialWidth = 560, drawKey,
 }: {
   series: TimeSeries[];
@@ -28,6 +28,8 @@ export function TimeChart({
   height: number;
   domain: [number, number];
   format: (v: number) => string;
+  /** Values under the crosshair. Defaults to the axis format. */
+  precise?: (v: number) => string;
   active: number | null;
   onActive: (i: number | null) => void;
   label: string;
@@ -58,18 +60,11 @@ export function TimeChart({
     <div ref={ref} className="relative overflow-hidden" style={{ height }}>
       <svg width={width} height={height} aria-hidden="true" className="block overflow-visible">
         <Group left={m.left} top={m.top}>
-          {y.ticks(4).map((t) => (
-            <g key={t}>
-              <line x1={0} x2={w} y1={y(t)} y2={y(t)} stroke="var(--color-line)" />
-              <text x={-10} y={y(t)} dy="0.32em" textAnchor="end" {...axisText}>{format(t)}</text>
-            </g>
-          ))}
+          <YAxis ticks={y.ticks(4)} y={y} width={w} format={format} />
           {reference !== undefined && (
             <line x1={0} x2={w} y1={y(reference)} y2={y(reference)} stroke="var(--color-baseline-strong)" strokeWidth={1.5} strokeDasharray="6 4" />
           )}
-          {active !== null && (
-            <line x1={x(active)} x2={x(active)} y1={0} y2={h + rugHeight} stroke="var(--color-line-strong)" />
-          )}
+          {active !== null && <Crosshair x={x(active)} height={h + rugHeight} />}
           {series.map((s) => {
             const [stroke, opacity] = WEIGHT[s.weight ?? "normal"];
             return (
@@ -97,7 +92,7 @@ export function TimeChart({
             <circle key={s.id} cx={x(active)} cy={y(s.values[active])} r={4.5} fill={s.color} stroke="var(--color-surface)" strokeWidth={2} />
           ))}
           {endLabels && ends.map((e) => (!collide || e.weight !== "quiet") && (
-            <text key={e.id} x={w + 8} y={e.y} dy="0.32em" {...axisText} fill="var(--color-ink)" fontWeight={e.weight === "strong" ? 600 : 400}>{format(e.last)}</text>
+            <text key={e.id} x={w + 8} y={e.y} dy="0.32em" {...axisText} fontSize={13} fill="var(--color-ink)" fontWeight={e.weight === "strong" ? 600 : 400}>{format(e.last)}</text>
           ))}
           {rug?.map((r, k) => (
             <Group key={r.id} top={h + 12 + k * 20}>
@@ -107,11 +102,11 @@ export function TimeChart({
             </Group>
           ))}
           <Group top={h + rugHeight}>
-            {!rug && <line x1={0} x2={w} y1={0} y2={0} stroke="var(--color-line-strong)" />}
+            <Baseline y={0} width={w} />
             {xTicks.map((t, i) => (
-              <text key={t} x={x(t)} y={19} textAnchor={i === 0 ? "start" : i === 3 ? "end" : "middle"} {...axisText}>{i === 0 && w >= 200 ? "Day 0" : t}</text>
+              <XTick key={t} x={x(t)} y={0} anchor={i === 0 ? "start" : i === 3 ? "end" : "middle"}>{i === 0 && w >= 200 ? "Day 0" : t}</XTick>
             ))}
-            <text x={w / 2} y={37} textAnchor="middle" {...axisText} fontFamily="var(--font-sans)" letterSpacing="0">Trading days</text>
+            <text x={w / 2} y={37} textAnchor="middle" {...axisName}>Trading days</text>
           </Group>
         </Group>
       </svg>
@@ -121,7 +116,8 @@ export function TimeChart({
           width={width}
           title={`Day ${active}`}
           rows={[
-            ...series.filter((s) => s.values[active] !== undefined).map((s) => ({ label: s.label, value: format(s.values[active]), color: s.color })),
+            ...series.filter((s) => s.values[active] !== undefined).map((s) => ({ label: s.label, value: precise(s.values[active]), color: s.color })),
+            ...(rug && active < days ? rug.map((r) => ({ label: r.label, value: r.days.includes(active) ? "Trades" : "Waits", color: r.color })) : []),
           ]}
         />
       )}
@@ -134,7 +130,9 @@ export function TimeChart({
         rest={days}
         label={label}
         describe={(i) =>
-          `Day ${i}. ${series.filter((s) => s.values[i] !== undefined).map((s) => `${s.label}: ${format(s.values[i])}`).join(". ")}`
+          `Day ${i}. ${series.filter((s) => s.values[i] !== undefined).map((s) => `${s.label}: ${precise(s.values[i])}`).join(". ")}${
+            rug && i < days ? rug.map((r) => `. ${r.label} ${r.days.includes(i) ? "trades" : "waits"}`).join("") : ""
+          }`
         }
       />
     </div>

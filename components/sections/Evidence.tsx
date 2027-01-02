@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { HarderChart } from "@/components/charts/HarderChart";
 import { ResultChart } from "@/components/charts/ResultChart";
 import { TradesByCost } from "@/components/charts/TradesByCost";
-import { LinkButton, Pending, Tex, Wordmark } from "@/components/ui/bits";
+import { LinkButton, Pending, Tex, withBase, Wordmark } from "@/components/ui/bits";
+import { OpenLink } from "@/components/ui/OpenLink";
 import { CountUp } from "@/components/ui/CountUp";
 import { Reveal } from "@/components/ui/Reveal";
 import { exampleLevel, harder, market, run, simulation } from "@/lib/data";
@@ -271,15 +272,15 @@ export function Harder() {
   );
 }
 
-function Panel({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
+function Panel({ id, title, summary, children }: { id?: string; title: string; summary: string; children: ReactNode }) {
   return (
-    <details className="group border-b border-line-strong">
+    <details id={id} className="group border-b border-line-strong">
       <summary className="-mx-3 flex items-start justify-between gap-6 rounded-control px-3 py-6 transition-colors hover:bg-sunken active:bg-line md:-mx-4 md:px-4">
         <span>
           <span className="title block md:text-[1.375rem]">{title}</span>
           <span className="mt-1 block text-[1rem] text-muted">{summary}</span>
         </span>
-        <span className="grid size-9 shrink-0 place-items-center rounded-control border border-line-strong bg-surface text-ink">
+        <span className="grid size-9 shrink-0 place-items-center rounded-control border border-line-strong bg-surface text-ink transition-colors [summary:hover_&]:border-line-hover">
           <CaretDown size={18} weight="bold" aria-hidden="true" className="transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
         </span>
       </summary>
@@ -575,7 +576,7 @@ export function Method() {
           {market && <MarketPanel m={market} />}
           {harder && <HarderPanel h={harder} />}
 
-          <Panel title="Limitations" summary="What these tests leave out">
+          <Panel id="limitations" title="Limitations" summary="What these tests leave out">
             <ul className="list-disc space-y-2 pl-5 marker:text-muted">
               <li>
                 {harder
@@ -686,13 +687,31 @@ export function Closing() {
   );
 }
 
+const documents = [
+  { label: "Paper (PDF)", href: site.links.paper },
+  { label: "Code on GitHub", href: site.links.code },
+  { label: "Method", href: "#method" },
+].filter((l): l is { label: string; href: string } => l.href !== null);
+const documentLink = "inline-flex min-h-11 items-center font-medium text-ink underline decoration-muted/50 underline-offset-4 hover:decoration-current";
+
 export function Footer() {
   return (
     <footer className="border-t border-line py-12">
-      <div className="wrap grid gap-8 text-[0.9375rem] md:grid-cols-[1fr_auto] md:gap-16">
+      {/* Two columns from 768px. The links start on the same edge as the notice under them. */}
+      <div className="wrap grid gap-x-16 gap-y-4 text-[0.9375rem] md:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
+        <div className="flex min-h-11 items-center"><Wordmark /></div>
+        <nav aria-label="Documents" className="max-md:order-last">
+          <ul className="grid w-fit grid-cols-2 gap-x-8 sm:flex sm:gap-x-5">
+            {documents.map((l) => (
+              <li key={l.label}>
+                <a href={withBase(l.href)} className={documentLink}>{l.label}</a>
+              </li>
+            ))}
+            <li><OpenLink to="limitations" className={documentLink}>Limitations</OpenLink></li>
+          </ul>
+        </nav>
         <div>
-          <Wordmark />
-          <p className="mt-4 max-w-[56ch] text-muted">{site.project}. A research project.</p>
+          <p className="max-w-[56ch] text-muted">{site.project}. A research project.</p>
         </div>
         <div className="max-w-[46ch] text-muted">
           <p className="font-medium text-ink">{site.disclaimer}</p>

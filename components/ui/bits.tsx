@@ -24,6 +24,9 @@ export function Pending({ children = "RESULT PENDING", large = false }: { childr
   );
 }
 
+/** Adds the sub-path, when the site has one, to links such as "/paper.pdf". */
+export const withBase = (href: string) => (href.startsWith("/") ? (process.env.NEXT_PUBLIC_BASE_PATH ?? "") : "") + href;
+
 /** A link button, or a visibly disabled one while the URL is missing. */
 export function LinkButton({ href, children }: { href: string | null; children: ReactNode }) {
   if (!href) {
@@ -33,8 +36,7 @@ export function LinkButton({ href, children }: { href: string | null; children: 
       </span>
     );
   }
-  const base = href.startsWith("/") ? (process.env.NEXT_PUBLIC_BASE_PATH ?? "") : "";
-  return <a href={base + href} className="btn btn-quiet">{children}</a>;
+  return <a href={withBase(href)} className="btn btn-quiet">{children}</a>;
 }
 
 /** KaTeX, rendered at build time. */

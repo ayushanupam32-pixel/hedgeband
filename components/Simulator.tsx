@@ -55,7 +55,7 @@ export function Simulator() {
 function Loading() {
   return (
     // As tall as the loaded simulator, so links to the sections below it land in the right place.
-    <div className="min-h-[2300px] p-4 sm:min-h-[2200px] md:min-h-[1830px] md:p-8 lg:min-h-[1134px] xl:min-h-[1111px] noscript:min-h-0" role="status">
+    <div className="min-h-[2344px] p-4 min-[380px]:min-h-[2304px] sm:min-h-[2200px] md:min-h-[1850px] md:p-8 lg:min-h-[1171px] xl:min-h-[1112px] noscript:min-h-0" role="status">
       <span className="sr-only">Loading the simulator</span>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
         <div className="skeleton h-24" />
@@ -137,6 +137,7 @@ function Loaded({ data }: { data: SimulationData }) {
     }));
     return focus === "classic" ? all.reverse() : all;
   };
+  const legend = (["classic", "policy"] as const).map((s) => ({ label: shortNames[s], color: s === "classic" ? BASELINE : AGENT, strong: s === focus }));
   const onPath = (s: Strategy): StrategyAverages => ({
     trades: run[s].trades.length,
     cost: run[s].totalCost,
@@ -149,7 +150,7 @@ function Loaded({ data }: { data: SimulationData }) {
       <div className="grid gap-x-10 gap-y-7 border-b border-line p-4 md:grid-cols-2 md:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_auto] lg:items-start">
         <div>
           <div className="flex items-baseline justify-between gap-4">
-            <label htmlFor="cost" className="font-medium text-ink">Trading cost</label>
+            <label htmlFor="cost" className="font-medium text-ink">Trading cost <span className="font-normal text-muted">per trade</span></label>
             <output htmlFor="cost" className="num text-xl font-semibold text-ink">{percent(cost)}</output>
           </div>
           <input
@@ -165,9 +166,15 @@ function Loaded({ data }: { data: SimulationData }) {
             onChange={(e) => setLevel(Number(e.target.value))}
             style={{ "--fill": `${(level / (costLevels.length - 1)) * 100}%` } as CSSProperties}
           />
-          <p id="cost-help" className="figure-note">
-            A {dollars(tradeValue)} trade costs {dollars(tradeValue * cost, 2)}.
-          </p>
+          <div className="range-ticks" aria-hidden="true">{costLevels.map((c) => <span key={c} />)}</div>
+          {/* The scale, with what the setting means in dollars between its ends, or under them where that is too tight. Its width fits the longest amount, so it never shifts. */}
+          <div className="@container mt-[3px]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[0.875rem] leading-5 text-muted">
+              <span className="num text-[0.75rem]" aria-hidden="true">{percent(costLevels[0])}</span>
+              <p id="cost-help" className="order-last w-full @min-[18rem]:order-none @min-[18rem]:w-auto @min-[18rem]:min-w-[11.625rem]">A {dollars(tradeValue)} trade costs {dollars(tradeValue * cost, 2)}.</p>
+              <span className="num text-[0.75rem]" aria-hidden="true">{percent(costLevels[costLevels.length - 1])}</span>
+            </div>
+          </div>
         </div>
 
         <fieldset>
@@ -208,18 +215,19 @@ function Loaded({ data }: { data: SimulationData }) {
               height={330}
               domain={domains.price}
               format={(v) => dollars(v, Number.isInteger(v) ? 0 : 2)}
+              precise={(v) => dollars(v, 2)}
               active={active}
               onActive={setActive}
               drawKey={pathIndex}
               initialWidth={700}
               dots={{ days: run[focus].trades, color: focus === "classic" ? BASELINE : AGENT }}
               rug={(["classic", "policy"] as const).map((s) => ({
-                id: s, label: names[s], color: s === "classic" ? BASELINE : AGENT, days: run[s].trades, quiet: s !== focus,
+                id: s, label: shortNames[s], color: s === "classic" ? BASELINE : AGENT, days: run[s].trades, quiet: s !== focus,
               }))}
             />
           </div>
           <div className="min-w-0 md:row-span-2 md:grid md:grid-rows-subgrid md:gap-y-0">
-            <ChartTitle unit="Running total, US dollars">Trading cost so far</ChartTitle>
+            <ChartTitle unit="Running total, US dollars" legend={legend}>Trading cost so far</ChartTitle>
             <TimeChart
               label="Trading cost so far, by day"
               series={pair((s) => run[s].cost)}
@@ -227,6 +235,7 @@ function Loaded({ data }: { data: SimulationData }) {
               height={260}
               domain={domains.cost}
               format={(v) => dollars(v)}
+              precise={(v) => dollars(v, 2)}
               active={active}
               onActive={setActive}
               drawKey={pathIndex}
@@ -234,7 +243,7 @@ function Loaded({ data }: { data: SimulationData }) {
             />
           </div>
           <div className="min-w-0 md:row-span-2 md:grid md:grid-rows-subgrid md:gap-y-0">
-            <ChartTitle unit="US dollars. Dashed line: perfectly hedged.">Hedging error</ChartTitle>
+            <ChartTitle unit="US dollars. Dashed line: perfectly hedged." legend={legend}>Hedging error</ChartTitle>
             <TimeChart
               label="Hedging error by day"
               series={pair((s) => run[s].error)}
@@ -242,6 +251,7 @@ function Loaded({ data }: { data: SimulationData }) {
               height={260}
               domain={domains.error}
               format={(v) => dollars(v)}
+              precise={(v) => dollars(v, 2)}
               active={active}
               onActive={setActive}
               drawKey={pathIndex}
@@ -336,9 +346,15 @@ function Scores({
       <caption className="mb-2 text-left text-[0.9375rem] font-semibold text-ink">{title}</caption>
       <thead>
         <tr className="align-bottom text-[0.875rem] leading-4 text-muted">
-          <th scope="col" className="pb-2"><span className="sr-only">Measure</span></th>
+          <th scope="col" className="pb-2 shadow-[inset_0_-1px_0_var(--color-line)]"><span className="sr-only">Measure</span></th>
           {(["classic", "policy"] as const).map((s) => (
-            <th key={s} scope="col" className="w-[5.25rem] pb-2 pl-2 text-right font-medium">
+            // The highlighted column carries its strategy's colour. Drawn inside the cell, so choosing one moves nothing.
+            <th
+              key={s}
+              scope="col"
+              className={`w-[5.25rem] pb-2 pl-2 text-right font-medium ${s === focus ? "text-ink" : ""}`}
+              style={{ boxShadow: s === focus ? `inset 0 -2px 0 ${s === "classic" ? BASELINE : AGENT}` : "inset 0 -1px 0 var(--color-line)" }}
+            >
               <span className="mb-1 flex justify-end"><LineKey color={s === "classic" ? BASELINE : AGENT} /></span>
               {names[s]}
             </th>

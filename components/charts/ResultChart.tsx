@@ -6,7 +6,7 @@ import { LinePath } from "@visx/shape";
 import { useState } from "react";
 import { dollars, percent } from "@/lib/format";
 import type { ResultSeries } from "@/lib/results";
-import { axisText, HoverLayer, LineKey, Tooltip, useWidth } from "./kit";
+import { axisName, Baseline, ChartTitle, Crosshair, HoverLayer, Legend, Tooltip, useWidth, XTick, YAxis } from "./kit";
 
 /** Agent against baseline by cost level. With no series it keeps the axes and says so. */
 export function ResultChart({ title, unit, series }: { title: string; unit: string; series: ResultSeries | null }) {
@@ -29,25 +29,14 @@ export function ResultChart({ title, unit, series }: { title: string; unit: stri
 
   return (
     <figure className="min-w-0">
-      <figcaption>
-        <h3 className="text-[0.9375rem] font-semibold leading-6 text-ink">{title}</h3>
-        <p className="text-[0.875rem] leading-5 text-muted">{unit}</p>
-      </figcaption>
-      <ul className="mt-2 flex gap-5 text-[0.875rem] leading-5 text-muted">
-        <li className="flex items-center gap-2"><LineKey color="var(--color-baseline)" />Delta hedging</li>
-        <li className="flex items-center gap-2"><LineKey color="var(--color-agent)" />RL agent</li>
-      </ul>
+      <figcaption><ChartTitle unit={unit}>{title}</ChartTitle></figcaption>
+      <Legend className="mt-2" keys={[{ label: "Delta hedging", color: "var(--color-baseline)" }, { label: "RL agent", color: "var(--color-agent)" }]} />
       <div ref={ref} className="relative mt-2 overflow-hidden" style={{ height }}>
         <svg width={width} height={height} aria-hidden="true" className="block">
           <Group left={m.left} top={m.top}>
-            {(series ? y.ticks(4) : [0, 0.25, 0.5, 0.75, 1]).map((t) => (
-              <g key={t}>
-                <line x1={0} x2={w} y1={y(t)} y2={y(t)} stroke="var(--color-line)" />
-                {series && <text x={-10} y={y(t)} dy="0.32em" textAnchor="end" {...axisText}>{dollars(t)}</text>}
-              </g>
-            ))}
-            <line x1={0} x2={w} y1={h} y2={h} stroke="var(--color-line-strong)" />
-            {active !== null && <line x1={at(active)} x2={at(active)} y1={0} y2={h} stroke="var(--color-line-strong)" />}
+            <YAxis ticks={series ? y.ticks(4) : [0, 0.25, 0.5, 0.75, 1]} y={y} width={w} format={series ? dollars : undefined} />
+            <Baseline y={h} width={w} />
+            {active !== null && <Crosshair x={at(active)} height={h} />}
             {lines.map((l) => (
               <LinePath<number> key={l.id} data={l.values} x={(_, i) => at(i)} y={(v) => y(v)} stroke={l.color} strokeWidth={l.stroke} strokeLinejoin="round" strokeLinecap="round" pathLength={1} className="draw" />
             ))}
@@ -55,9 +44,9 @@ export function ResultChart({ title, unit, series }: { title: string; unit: stri
               <circle key={l.id} cx={at(active)} cy={y(l.values[active])} r={4.5} fill={l.color} stroke="var(--color-surface)" strokeWidth={2} />
             ))}
             {series && [0, Math.round(last / 2), last].map((i) => (
-              <text key={i} x={at(i)} y={h + 19} textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"} {...axisText}>{percent(series.costLevels[i])}</text>
+              <XTick key={i} x={at(i)} y={h} anchor={i === 0 ? "start" : i === last ? "end" : "middle"}>{percent(series.costLevels[i])}</XTick>
             ))}
-            <text x={w / 2} y={h + 37} textAnchor="middle" {...axisText} fontFamily="var(--font-sans)" letterSpacing="0">Cost per trade</text>
+            <text x={w / 2} y={h + 37} textAnchor="middle" {...axisName}>Cost per trade</text>
           </Group>
         </svg>
         {!series && (
